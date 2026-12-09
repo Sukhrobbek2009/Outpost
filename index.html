@@ -1,0 +1,2989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outpost Breach</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Oswald:wght@500;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sand: #e8d3a8;
+    --amber: #ffb347;
+    --panel: rgba(18, 14, 10, 0.62);
+    --line: rgba(232, 211, 168, 0.28);
+    --head: 'Oswald', 'Arial Narrow', sans-serif;
+    --label: 'Rajdhani', system-ui, sans-serif;
+    --num: 'JetBrains Mono', ui-monospace, monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #14100c; }
+  body { color: var(--sand); font-family: var(--label); user-select: none; }
+  #game { display: block; width: 100vw; height: 100vh; height: 100dvh; cursor: pointer; }
+
+  /* Overlays never intercept the mouse, so every click reaches the canvas. */
+  #hud, #crosshair, #menu { position: fixed; pointer-events: none; }
+
+  #crosshair { left: 50%; top: 50%; width: 0; height: 0; }
+  #crosshair i {
+    position: absolute; background: #fff4dc;
+    box-shadow: 0 0 2px 1px rgba(0, 0, 0, 0.65);
+  }
+  #crosshair i:nth-child(1) { width: 2px; height: 8px; left: -1px; top: calc(-8px - var(--gap, 6px)); }
+  #crosshair i:nth-child(2) { width: 2px; height: 8px; left: -1px; top: var(--gap, 6px); }
+  #crosshair i:nth-child(3) { width: 8px; height: 2px; left: calc(-8px - var(--gap, 6px)); top: -1px; }
+  #crosshair i:nth-child(4) { width: 8px; height: 2px; left: var(--gap, 6px); top: -1px; }
+  #crosshair i:nth-child(5) { width: 2px; height: 2px; left: -1px; top: -1px; background: var(--amber); }
+
+  #hud { inset: 0; }
+  .panel {
+    position: absolute; background: var(--panel);
+    border: 1px solid var(--line); padding: 8px 16px; min-width: 130px;
+  }
+  .label { font-weight: 700; font-size: 13px; letter-spacing: 0.24em; text-transform: uppercase; opacity: 0.75; }
+  .num { font-family: var(--num); font-weight: 700; font-size: 30px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .num small { font-size: 16px; opacity: 0.6; }
+  #wave   { top: 18px; left: 18px; border-left: 3px solid var(--amber); }
+  #score  { top: 18px; right: 18px; text-align: right; border-right: 3px solid var(--amber); }
+  #health { bottom: 18px; left: 18px; border-left: 3px solid var(--amber); }
+  #ammo   { bottom: 18px; right: 18px; text-align: right; border-right: 3px solid var(--amber); min-width: 190px; }
+  #weapon-name { font-family: var(--head); font-weight: 500; font-size: 18px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--amber); }
+  #status { font-size: 12px; }
+  /* Hidden rather than removed, so the panel doesn't jump when a reload starts. */
+  #reload-bar { height: 6px; margin-top: 5px; background: rgba(232, 211, 168, 0.2); visibility: hidden; }
+  #reload-bar i { display: block; height: 100%; background: var(--amber); transform-origin: left; transform: scaleX(0); }
+  #ammo.reloading #reload-bar { visibility: visible; }
+  #ammo.reloading #status { color: var(--amber); opacity: 1; }
+  #crosshair.dot i:nth-child(-n+4) { display: none; }
+
+  #slots { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+  .slot {
+    position: relative; width: 76px; padding: 4px 6px 2px; text-align: center;
+    background: var(--panel); border: 1px solid var(--line); fill: var(--sand); opacity: 0.6;
+  }
+  .slot b { position: absolute; top: 1px; left: 5px; font-family: var(--num); font-size: 11px; }
+  .slot svg { display: block; width: 100%; height: 30px; }
+  .slot span { font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
+  .slot.on { opacity: 1; border-color: var(--amber); fill: var(--amber); color: var(--amber); background: rgba(60, 38, 12, 0.8); }
+  .slot.empty { fill: #c4563f; color: #c4563f; }
+  @media (max-width: 880px) { #slots { bottom: 142px; } .slot { width: 60px; } }
+
+  #remaining { font-size: 11px; color: var(--amber); }
+  #banner {
+    position: absolute; top: 20%; left: 0; right: 0; padding: 10px 16px; text-align: center;
+    font-family: var(--head); font-weight: 700; font-size: clamp(26px, 4.5vw, 52px); letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--amber); text-shadow: 0 2px 14px rgba(0, 0, 0, 0.8);
+    background: linear-gradient(90deg, transparent, rgba(18, 14, 10, 0.7) 30%, rgba(18, 14, 10, 0.7) 70%, transparent);
+    opacity: 0; transform: scale(1.08); transition: opacity 0.4s, transform 0.4s;
+  }
+  #banner.show { opacity: 1; transform: none; }
+  #health.low .num { color: #ff5546; }
+  #killfeed { position: absolute; top: 104px; right: 18px; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+  .feed-line {
+    display: flex; align-items: baseline; gap: 10px; padding: 4px 12px;
+    background: var(--panel); border-right: 3px solid var(--line);
+    animation: feed 4s forwards;
+  }
+  .feed-line .victim, .feed-line .tag { font-family: var(--head); text-transform: uppercase; letter-spacing: 0.08em; }
+  .feed-line .victim { font-size: 18px; }
+  .feed-line .weapon { font-weight: 600; font-size: 14px; opacity: 0.7; }
+  .feed-line .points { font-family: var(--num); font-weight: 700; font-size: 15px; }
+  .feed-line.headshot { border-right-color: #ff5546; background: rgba(64, 14, 8, 0.8); }
+  .feed-line.headshot .tag { color: #ff7a5c; font-weight: 700; }
+  .feed-line.headshot .points { color: var(--amber); }
+  .feed-line.clear { border-right-color: var(--amber); color: var(--amber); }
+  @keyframes feed { from { opacity: 0; transform: translateX(24px); } 5%, 80% { opacity: 1; transform: none; } to { opacity: 0; } }
+  #hurt {
+    position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.35s;
+    background: radial-gradient(ellipse at center, transparent 45%, rgba(190, 12, 12, 0.7));
+  }
+  #hurt.show { opacity: 1; transition: none; }
+  #hitmarker, #scope { position: fixed; pointer-events: none; }
+  #hitmarker { left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
+  #hitmarker.show { opacity: 1; }
+  #hitmarker i { position: absolute; left: -1px; top: -6px; width: 2px; height: 12px; background: #fff; box-shadow: 0 0 2px #000; }
+  #hitmarker i:nth-child(1) { transform: translate(-10px, -10px) rotate(-45deg); }
+  #hitmarker i:nth-child(2) { transform: translate(10px, -10px) rotate(45deg); }
+  #hitmarker i:nth-child(3) { transform: translate(-10px, 10px) rotate(45deg); }
+  #hitmarker i:nth-child(4) { transform: translate(10px, 10px) rotate(-45deg); }
+  #hitmarker.head i { background: #ffd23f; height: 16px; top: -8px; }
+  #hitmarker.kill i { background: #ff4d33; height: 16px; top: -8px; }
+
+  #scope { inset: 0; display: none; background: radial-gradient(circle at center, transparent 0, transparent 41vmin, #000 41.5vmin); }
+  #scope::before, #scope::after { content: ''; position: absolute; background: rgba(0, 0, 0, 0.85); }
+  #scope::before { left: calc(50% - 41vmin); width: 82vmin; top: calc(50% - 0.5px); height: 1px; }
+  #scope::after { top: calc(50% - 41vmin); height: 82vmin; left: calc(50% - 0.5px); width: 1px; }
+  body.locked.scoped #scope { display: block; }
+  body.scoped #crosshair { display: none; }
+  #compass { top: 18px; left: 50%; transform: translateX(-50%); text-align: center; }
+  #compass .num { font-size: 20px; }
+
+  #menu {
+    inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    background: radial-gradient(ellipse at center, rgba(20, 14, 8, 0.55), rgba(8, 8, 14, 0.88));
+    text-align: center; padding: 24px;
+  }
+  #menu h1 {
+    font-family: var(--head); font-weight: 700; text-transform: uppercase;
+    font-size: clamp(44px, 9vw, 104px); letter-spacing: 0.06em; line-height: 1;
+    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
+  }
+  #menu h1 span { color: var(--amber); }
+  #prompt { font-family: var(--head); font-weight: 500; font-size: 24px; letter-spacing: 0.2em; text-transform: uppercase; }
+  #menu p.hint { font-weight: 600; font-size: 17px; letter-spacing: 0.08em; opacity: 0.75; }
+
+  #assets { color: var(--amber); }
+  #credits { position: absolute; bottom: 92px; left: 0; right: 0; font-size: 13px; opacity: 0.6; }
+  #armor { color: #8fc7ff; opacity: 1; }
+  #perks {
+    position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    padding: 24px; text-align: center; background: rgba(10, 8, 10, 0.78);
+  }
+  #perks h2 { font-family: var(--head); font-weight: 700; font-size: clamp(30px, 5vw, 54px); letter-spacing: 0.1em; text-transform: uppercase; }
+  #perks .over { font-weight: 700; font-size: 15px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--amber); }
+  #cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+  .card {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 230px; min-height: 190px; padding: 34px 18px 18px;
+    background: rgba(30, 22, 14, 0.94); border: 1px solid var(--line); border-top: 3px solid var(--amber);
+    color: var(--sand); font-family: var(--label); cursor: pointer; transition: transform 0.12s, background 0.12s;
+  }
+  .card:hover, .card:focus-visible { background: rgba(66, 44, 18, 0.96); border-color: var(--amber); transform: translateY(-4px); }
+  .card b { position: absolute; top: 8px; left: 11px; font-family: var(--num); font-size: 13px; color: var(--amber); }
+  .card strong { font-family: var(--head); font-weight: 500; font-size: 25px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .card span { font-weight: 600; font-size: 17px; line-height: 1.3; }
+  .card em { margin-top: auto; font-family: var(--num); font-style: normal; font-size: 12px; opacity: 0.6; }
+  body.choosing #perks { display: flex; }
+  body.choosing #menu, body.choosing #crosshair { display: none; }
+  body.locked #menu { display: none; }
+  body:not(.locked) #crosshair { display: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hurt" aria-hidden="true"></div>
+<div id="scope" aria-hidden="true"></div>
+<div id="crosshair" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+<div id="hitmarker" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+<div id="hud">
+  <div class="panel" id="wave"><div class="label">Wave</div><div class="num">01</div><div class="label" id="remaining"></div></div>
+  <div class="panel" id="compass"><div class="label" id="cardinal">N</div><div class="num" id="bearing">000°</div></div>
+  <div class="panel" id="score"><div class="label">Score</div><div class="num">000000</div></div>
+  <div class="panel" id="health"><div class="label">Health</div><div class="num">100</div><div class="label" id="armor"></div></div>
+  <div class="panel" id="ammo"><div id="weapon-name"></div><div class="num"><span id="clip"></span><small id="reserve"></small></div><div class="label" id="status"></div><div id="reload-bar"><i></i></div></div>
+  <div id="slots"></div>
+  <div id="killfeed" aria-live="polite"></div>
+  <div id="banner" aria-live="assertive"></div>
+</div>
+
+<div id="perks" role="dialog" aria-labelledby="perks-title">
+  <p class="over" id="perks-title"></p>
+  <h2>Choose an upgrade</h2>
+  <div id="cards"></div>
+  <p class="over">Click a card or press 1 – 3</p>
+</div>
+
+<div id="menu">
+  <h1>Outpost <span>Breach</span></h1>
+  <p id="prompt">Loading…</p>
+  <p class="hint" id="assets"></p>
+  <p class="hint">WASD / Arrows to move &nbsp;·&nbsp; Shift sprint &nbsp;·&nbsp; C crouch &nbsp;·&nbsp; Space jump</p>
+  <p class="hint">Click fire &nbsp;·&nbsp; R reload &nbsp;·&nbsp; 1–5 or wheel switch &nbsp;·&nbsp; Right-click scope</p>
+  <p class="hint">Mouse to look &nbsp;·&nbsp; Esc to release the cursor</p>
+  <p id="credits">3D models: Cristian David Duque Camacho, BarcodeGames, Requital (CC BY 4.0) · dasy444 (Sketchfab Standard)</p>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const canvas = document.getElementById('game');
+const promptEl = document.getElementById('prompt');
+
+// ---------------------------------------------------------------- renderer
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+} catch (err) {
+  promptEl.textContent = 'WebGL is not available in this browser';
+  throw err;
+}
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const HORIZON = new THREE.Color('#d99a62');
+const ZENITH = new THREE.Color('#0c1c42');
+const SUN_DIR = new THREE.Vector3(-0.55, 0.42, -0.72).normalize();
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(HORIZON, 45, 230);
+
+const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 600);
+camera.position.set(0, 1.7, 0);
+camera.rotation.order = 'YXZ'; // yaw first, then pitch, so the horizon never rolls
+
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(w, h, false);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ---------------------------------------------------------------- sky
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(400, 32, 24),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    uniforms: {
+      horizon: { value: HORIZON },
+      middle: { value: new THREE.Color('#6d6a86') },
+      zenith: { value: ZENITH },
+      sunDir: { value: SUN_DIR },
+    },
+    vertexShader: /* glsl */`
+      varying vec3 vDir;
+      void main() {
+        vDir = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: /* glsl */`
+      uniform vec3 horizon, middle, zenith, sunDir;
+      varying vec3 vDir;
+      void main() {
+        vec3 d = normalize(vDir);
+        float h = max(d.y, 0.0);
+        vec3 col = mix(horizon, middle, smoothstep(0.0, 0.22, h));
+        col = mix(col, zenith, smoothstep(0.12, 0.75, h));
+        float s = max(dot(d, sunDir), 0.0);
+        col += vec3(1.0, 0.55, 0.22) * pow(s, 24.0) * 0.35;
+        col += vec3(1.0, 0.86, 0.62) * smoothstep(0.9993, 0.9996, s);
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    toneMapped: false,
+  })
+);
+scene.add(sky);
+
+// ---------------------------------------------------------------- lights
+scene.add(new THREE.HemisphereLight('#b4c2ec', '#b08256', 2.4)); // sky and sand bounce fill
+
+const sun = new THREE.DirectionalLight('#ffd3a0', 3.0);
+sun.position.copy(SUN_DIR).multiplyScalar(90);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 20, far: 180 });
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.03;
+sun.shadow.radius = 3;
+scene.add(sun);
+
+// ---------------------------------------------------------------- procedural textures
+// Seeded RNG so the outpost looks the same on every load.
+let seed = 1337;
+const rand = () => {
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const between = (a, b) => a + rand() * (b - a);
+
+// Value noise that wraps at `cells`, so textures tile without seams.
+function tileNoise(cells) {
+  const grid = Float32Array.from({ length: cells * cells }, rand);
+  const at = (x, y) => grid[(y % cells) * cells + (x % cells)];
+  const ease = t => t * t * (3 - 2 * t);
+  return (u, v) => {
+    const x = u * cells, y = v * cells;
+    const x0 = Math.floor(x), y0 = Math.floor(y);
+    const fx = ease(x - x0), fy = ease(y - y0);
+    const top = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * fx;
+    const bot = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * fx;
+    return top + (bot - top) * fy;
+  };
+}
+
+function canvasTexture(size, draw, repeat = 1) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  draw(c.getContext('2d'), size);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeat, repeat);
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return tex;
+}
+
+// Mottled base colour with per-pixel grain.
+function mottle(ctx, size, [r, g, b], strength, grain) {
+  const big = tileNoise(6), mid = tileNoise(24), fine = tileNoise(96);
+  const img = ctx.createImageData(size, size);
+  for (let y = 0, i = 0; y < size; y++) {
+    for (let x = 0; x < size; x++, i += 4) {
+      const u = x / size, v = y / size;
+      const n = (big(u, v) - 0.5) * 0.5 + (mid(u, v) - 0.5) * 0.3 + (fine(u, v) - 0.5) * 0.2;
+      const k = n * strength + (rand() - 0.5) * grain;
+      img.data[i] = r + k;
+      img.data[i + 1] = g + k * 0.9;
+      img.data[i + 2] = b + k * 0.7;
+      img.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+const sandTex = canvasTexture(1024, (ctx, size) => {
+  mottle(ctx, size, [146, 110, 72], 60, 34);
+  // Pebbles, each with a small shadow. Drawn inset so none is cut by the tile edge.
+  for (let i = 0; i < 1400; i++) {
+    const x = between(8, size - 8), y = between(8, size - 8), r = between(0.8, 3.2);
+    ctx.fillStyle = 'rgba(60, 40, 22, 0.35)';
+    ctx.beginPath(); ctx.ellipse(x + 1.5, y + 1.5, r, r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `hsl(${between(28, 38)}, ${between(18, 34)}%, ${between(36, 66)}%)`;
+    ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+  }
+}, 70);
+
+// Brick: 4 bricks by 8 courses, every other course shifted half a brick. One tile is 2 m.
+const brickTex = canvasTexture(512, (ctx, size) => {
+  mottle(ctx, size, [188, 168, 136], 30, 36); // mortar
+  const w = size / 4, h = size / 8, gap = 6;
+  for (let row = 0; row < 8; row++) {
+    const shift = (row % 2) * (w / 2);
+    for (let col = 0; col < 4; col++) {
+      const fill = `hsl(${between(18, 30)}, ${between(34, 48)}%, ${between(36, 50)}%)`;
+      const x = col * w + shift + gap / 2, y = row * h + gap / 2;
+      // The second copy completes a brick that runs off the right edge.
+      for (const px of [x, x - size]) {
+        ctx.fillStyle = fill;
+        ctx.fillRect(px, y, w - gap, h - gap);
+        ctx.fillStyle = 'rgba(255, 230, 190, 0.22)'; ctx.fillRect(px, y, w - gap, 4);
+        ctx.fillStyle = 'rgba(40, 18, 6, 0.35)'; ctx.fillRect(px, y + h - gap - 4, w - gap, 4);
+      }
+    }
+  }
+  for (let i = 0; i < 5000; i++) {
+    ctx.fillStyle = rand() < 0.5 ? 'rgba(40, 20, 8, 0.3)' : 'rgba(255, 225, 180, 0.2)';
+    ctx.fillRect(between(0, size), between(0, size), between(1, 4), between(1, 3));
+  }
+});
+
+// Sandbag: coarse burlap weave with a stitched seam.
+const sandbagTex = canvasTexture(256, (ctx, size) => {
+  mottle(ctx, size, [164, 138, 94], 55, 24);
+  for (let i = 0; i < size; i += 8) {
+    ctx.fillStyle = 'rgba(72, 52, 28, 0.3)'; ctx.fillRect(i, 0, 3, size); ctx.fillRect(0, i, size, 3);
+    ctx.fillStyle = 'rgba(235, 210, 160, 0.18)'; ctx.fillRect(i + 4, 0, 2, size); ctx.fillRect(0, i + 4, size, 2);
+  }
+  ctx.strokeStyle = 'rgba(52, 36, 18, 0.85)';
+  ctx.lineWidth = 4;
+  ctx.setLineDash([12, 8]);
+  for (const y of [size * 0.5, size * 0.56]) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(size, y); ctx.stroke(); }
+});
+
+// Wooden boards with grain and nail heads.
+function planks(ctx, size, count, base) {
+  mottle(ctx, size, base, 40, 18);
+  const h = size / count;
+  for (let i = 0; i < count; i++) {
+    const y = i * h;
+    ctx.fillStyle = `rgba(${rand() < 0.5 ? '30, 16, 4' : '235, 190, 130'}, ${between(0.05, 0.16)})`;
+    ctx.fillRect(0, y, size, h);
+    ctx.strokeStyle = 'rgba(52, 30, 10, 0.4)';
+    ctx.lineWidth = 1.5;
+    for (let g = 0; g < 7; g++) {
+      const gy = y + between(6, h - 6), wave = between(-5, 5);
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.bezierCurveTo(size * 0.33, gy + wave, size * 0.66, gy - wave, size, gy); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(28, 14, 2, 0.8)'; ctx.fillRect(0, y, size, 4);
+    ctx.fillStyle = '#2b2118';
+    for (const x of [14, size - 14]) { ctx.beginPath(); ctx.arc(x, y + h / 2, 3.5, 0, Math.PI * 2); ctx.fill(); }
+  }
+}
+const plankTex = canvasTexture(256, (ctx, size) => planks(ctx, size, 4, [128, 94, 58]));
+
+const crateTex = canvasTexture(256, (ctx, size) => {
+  planks(ctx, size, 5, [150, 108, 62]);
+  const edge = 26;
+  ctx.strokeStyle = '#6a4522';
+  ctx.lineWidth = edge;
+  ctx.strokeRect(edge / 2, edge / 2, size - edge, size - edge);
+  ctx.beginPath(); ctx.moveTo(edge, edge); ctx.lineTo(size - edge, size - edge); ctx.stroke();
+  ctx.strokeStyle = 'rgba(25, 12, 2, 0.7)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(edge, edge, size - edge * 2, size - edge * 2);
+  ctx.fillStyle = '#2b2118';
+  for (const x of [13, size - 13]) for (const y of [13, size - 13]) {
+    ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
+  }
+});
+
+const metalTex = canvasTexture(256, (ctx, size) => {
+  mottle(ctx, size, [96, 98, 72], 45, 18);
+  for (let x = 0; x < size; x += 32) {
+    ctx.fillStyle = 'rgba(255, 240, 200, 0.10)'; ctx.fillRect(x, 0, 12, size);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)'; ctx.fillRect(x + 16, 0, 10, size);
+  }
+});
+
+// ---------------------------------------------------------------- ground
+const groundGeo = new THREE.PlaneGeometry(500, 500, 120, 120);
+{
+  // Broad vertex-colour patches break up the visible repetition of the tile.
+  const patch = tileNoise(18), pos = groundGeo.attributes.position, colors = [];
+  for (let i = 0; i < pos.count; i++) {
+    const k = 0.78 + patch(pos.getX(i) / 500 + 0.5, pos.getY(i) / 500 + 0.5) * 0.4;
+    colors.push(k, k, k);
+  }
+  groundGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+}
+const ground = new THREE.Mesh(
+  groundGeo,
+  new THREE.MeshStandardMaterial({ map: sandTex, bumpMap: sandTex, bumpScale: 0.6, vertexColors: true, roughness: 1 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// ---------------------------------------------------------------- building blocks
+const surface = (map, extra) => new THREE.MeshStandardMaterial({ map, roughness: 0.95, ...extra });
+const mat = {
+  wall: surface(brickTex, { bumpMap: brickTex, bumpScale: 1.5 }),
+  house: surface(brickTex, { bumpMap: brickTex, bumpScale: 1.5, color: '#e6d3b8' }),
+  bag: surface(sandbagTex, { bumpMap: sandbagTex, bumpScale: 0.8 }),
+  crate: surface(crateTex),
+  plank: surface(plankTex),
+  metal: surface(metalTex, { roughness: 0.75, metalness: 0.1 }),
+  rust: surface(metalTex, { color: '#c9825a', roughness: 0.85, metalness: 0.1 }),
+  rock: new THREE.MeshStandardMaterial({ color: '#8d6540', roughness: 1, flatShading: true }),
+};
+
+function add(geo, material, x, y, z, ry = 0) {
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.position.set(x, y, z);
+  mesh.rotation.y = ry;
+  mesh.castShadow = mesh.receiveShadow = true;
+  scene.add(mesh);
+  return mesh;
+}
+
+// A box whose texture repeats every `tile` metres instead of stretching over each face.
+function boxGeo(w, h, d, tile) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  if (tile) {
+    const uv = geo.attributes.uv;
+    const faces = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; // BoxGeometry face order
+    faces.forEach(([fw, fh], face) => {
+      for (let i = face * 4; i < face * 4 + 4; i++) uv.setXY(i, uv.getX(i) * fw / tile, uv.getY(i) * fh / tile);
+    });
+  }
+  return geo;
+}
+
+// Everything the player can bump into or stand on.
+const colliders = [];
+function solidBox(x, z, width, depth, ry, bottom, top) {
+  colliders.push({ x, z, hw: width / 2, hd: depth / 2, cos: Math.cos(ry), sin: Math.sin(ry), bottom, top });
+}
+function solidRound(x, z, r, bottom, top) {
+  colliders.push({ x, z, r, bottom, top });
+}
+
+// A visible box and its collider from the same numbers. `y` is the underside.
+function block(material, w, h, d, x, y, z, { ry = 0, tile = 0 } = {}) {
+  solidBox(x, z, w, d, ry, y, y + h);
+  return add(boxGeo(w, h, d, tile), material, x, y + h / 2, z, ry);
+}
+
+// ---------------------------------------------------------------- outer walls
+const HALF = 28;       // the compound is 56 m square, measured between wall centres
+const WALL_H = 6;
+for (const [x, z, ry] of [[0, -HALF, 0], [0, HALF, 0], [-HALF, 0, Math.PI / 2], [HALF, 0, Math.PI / 2]]) {
+  add(boxGeo(HALF * 2 + 1, WALL_H, 1, 2), mat.wall, x, WALL_H / 2, z, ry);
+  add(boxGeo(HALF * 2 + 1.3, 0.3, 1.3, 2), mat.house, x, WALL_H + 0.15, z, ry); // coping
+  solidBox(x, z, HALF * 2 + 1, 1, ry, 0, Infinity); // nothing gets over, from any height
+}
+for (const x of [-HALF, HALF]) for (const z of [-HALF, HALF]) block(mat.wall, 2, WALL_H + 1, 2, x, 0, z, { tile: 2 });
+
+// ---------------------------------------------------------------- brick building with an open doorway
+{
+  const cx = -18, cz = 0, W = 7, D = 6, H = 3.2, T = 0.35, DOOR_W = 1.6, DOOR_H = 2.4;
+  const wall = (w, d, x, z, y = 0, h = H) => block(mat.house, w, h, d, x, y, z, { tile: 2 });
+  wall(W, T, cx, cz - D / 2 + T / 2);                    // north
+  wall(W, T, cx, cz + D / 2 - T / 2);                    // south
+  wall(T, D - T * 2, cx - W / 2 + T / 2, cz);            // west (back)
+  const front = cx + W / 2 - T / 2;                      // east, facing the yard
+  const side = (D - T * 2 - DOOR_W) / 2;
+  wall(T, side, front, cz - DOOR_W / 2 - side / 2);
+  wall(T, side, front, cz + DOOR_W / 2 + side / 2);
+  wall(T, DOOR_W, front, cz, DOOR_H, H - DOOR_H);        // lintel
+  block(mat.plank, W + 0.4, 0.25, D + 0.4, cx, H, cz, { tile: 1.2 }); // roof
+  // Wooden door frame, flush with the opening.
+  for (const dz of [-1, 1]) add(boxGeo(T + 0.08, DOOR_H, 0.1), mat.plank, front, DOOR_H / 2, cz + dz * (DOOR_W / 2 + 0.05));
+  add(boxGeo(T + 0.08, 0.14, DOOR_W + 0.2), mat.plank, front, DOOR_H + 0.07, cz);
+  block(mat.crate, 1, 1, 1, cx - 2.4, 0, cz - 1.8, { ry: 0.1 });
+  block(mat.crate, 0.8, 0.8, 0.8, cx - 2.5, 0, cz + 1.9, { ry: -0.2 });
+}
+
+// ---------------------------------------------------------------- scaffold tower with stairs
+{
+  const cx = 14, cz = -17, SIZE = 5, DECK = 3, STEPS = 12, RUN = 0.4, STAIR_W = 1.8;
+  const half = SIZE / 2, rise = DECK / STEPS;
+  block(mat.plank, SIZE, 0.25, SIZE, cx, DECK - 0.25, cz, { tile: 1.2 });
+  for (const dx of [-1, 1]) for (const dz of [-1, 1]) {
+    const x = cx + dx * (half - 0.15), z = cz + dz * (half - 0.15);
+    block(mat.plank, 0.25, DECK - 0.25, 0.25, x, 0, z);
+    block(mat.plank, 0.18, 2.8, 0.18, x, DECK, z);
+  }
+  block(mat.metal, SIZE + 0.4, 0.2, SIZE + 0.4, cx, DECK + 2.8, cz, { tile: 1.5 }); // roof
+
+  // Waist-high parapet, open on the south side where the stairs arrive.
+  const rail = (w, d, x, z) => block(mat.plank, w, 0.95, d, x, DECK, z, { tile: 1 });
+  rail(SIZE, 0.12, cx, cz - half + 0.06);
+  rail(0.12, SIZE - 0.24, cx - half + 0.06, cz);
+  rail(0.12, SIZE - 0.24, cx + half - 0.06, cz);
+  const stub = (SIZE - STAIR_W) / 2;
+  for (const d of [-1, 1]) rail(stub, 0.12, cx + d * (STAIR_W + stub) / 2, cz + half - 0.06);
+
+  // Solid steps, lowest one furthest from the deck.
+  for (let i = 1; i <= STEPS; i++) {
+    block(mat.plank, STAIR_W, i * rise, RUN, cx, 0, cz + half + (STEPS - i + 0.5) * RUN, { tile: 1 });
+  }
+}
+
+// ---------------------------------------------------------------- crates
+// [x, z, size, turn, stacked]
+for (const [x, z, s, ry, stacked] of [
+  [5.5, -7, 1.3, 0.2, true], [7, -6.2, 0.9, -0.3], [-7, 6, 1.2, 0.4, true], [-5.8, 7.1, 0.8, -0.1],
+  [20, -5, 1.5, 0.3, true], [20.2, -3.4, 1, -0.2], [3, 17, 1.1, 0.6], [4.3, 17.4, 0.85, 0.1],
+  [-20, 18, 1.4, -0.4, true], [-11, -20, 1.2, 0.2], [24, 22, 1.3, 0, true],
+]) {
+  block(mat.crate, s, s, s, x, 0, z, { ry });
+  if (stacked) block(mat.crate, s * 0.7, s * 0.7, s * 0.7, x, s, z, { ry: ry + 0.4 });
+}
+
+// ---------------------------------------------------------------- barrels
+const BARREL_R = 0.38, BARREL_H = 1.1;
+const barrelGeo = new THREE.CylinderGeometry(BARREL_R, BARREL_R, BARREL_H, 20);
+const hoopGeo = new THREE.CylinderGeometry(BARREL_R + 0.015, BARREL_R + 0.015, 0.06, 20, 1, true);
+function barrel(x, z, material, y = 0) {
+  add(barrelGeo, material, x, y + BARREL_H / 2, z, between(0, 6));
+  for (const h of [0.06, 0.37, 0.73, 1.04]) add(hoopGeo, material, x, y + h, z);
+  solidRound(x, z, BARREL_R, y, y + BARREL_H);
+}
+// Three barrels in a tight triangle with a fourth stacked on top.
+function barrelStack(x, z) {
+  const spread = BARREL_R + 0.015;
+  const ring = spread * 2 / Math.sqrt(3);
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI * 2 / 3;
+    barrel(x + Math.sin(a) * ring, z + Math.cos(a) * ring, i === 1 ? mat.metal : mat.rust);
+  }
+  barrel(x, z, mat.metal, BARREL_H);
+}
+barrelStack(-6.3, -7.5);
+barrelStack(9, 9);
+barrelStack(-23, -23);
+barrelStack(22, 3);
+for (const [x, z, m] of [[-4.9, -8, mat.metal], [10.3, 8.4, mat.rust], [-13, 4.6, mat.rust], [8, 22, mat.metal], [8.9, 21.6, mat.rust]]) {
+  barrel(x, z, m);
+}
+
+// ---------------------------------------------------------------- sandbag walls
+// Every bag shares one instanced mesh; each wall has a single collider.
+const bags = [];
+function sandbagWall(cx, cz, length, rows, ry) {
+  const cos = Math.cos(ry), sin = Math.sin(ry);
+  const perRow = Math.round(length / 0.62);
+  solidBox(cx, cz, perRow * 0.62, 0.42, ry, 0, 0.25 + (rows - 1) * 0.22);
+  for (let row = 0; row < rows; row++) {
+    const count = perRow - (row % 2);
+    for (let i = 0; i < count; i++) {
+      const along = (i - (count - 1) / 2) * 0.62;
+      bags.push({ x: cx + cos * along, y: 0.12 + row * 0.22, z: cz - sin * along, ry: ry + between(-0.05, 0.05) });
+    }
+  }
+}
+sandbagWall(0, -9, 6, 5, 0);
+sandbagWall(-9.5, -2, 5, 5, Math.PI / 2);
+sandbagWall(10, 3, 5, 4, Math.PI / 2 - 0.25);
+sandbagWall(-3, 10, 6, 4, 0.18);
+sandbagWall(-14, 14, 5, 5, -0.7);
+sandbagWall(6, -19, 4, 5, Math.PI / 2);
+sandbagWall(15, 20, 5, 4, 0.5);
+{
+  // A sphere squared off into a pillow shape.
+  const geo = new THREE.SphereGeometry(1, 16, 12);
+  const pos = geo.attributes.position;
+  const puff = (v, p) => Math.sign(v) * Math.abs(v) ** p;
+  for (let i = 0; i < pos.count; i++) {
+    pos.setXYZ(i, puff(pos.getX(i), 0.55) * 0.32, puff(pos.getY(i), 0.75) * 0.13, puff(pos.getZ(i), 0.6) * 0.21);
+  }
+  geo.computeVertexNormals();
+  const mesh = new THREE.InstancedMesh(geo, mat.bag, bags.length);
+  const dummy = new THREE.Object3D(), tint = new THREE.Color();
+  bags.forEach((b, i) => {
+    dummy.position.set(b.x, b.y, b.z);
+    dummy.rotation.y = b.ry;
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+    mesh.setColorAt(i, tint.setScalar(between(0.8, 1.15)));
+  });
+  mesh.castShadow = mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+
+// ---------------------------------------------------------------- shipping containers
+for (const [x, y, z, ry, m] of [[-17, 0, -14, 0.5, mat.metal], [18, 0, 12, -1.2, mat.rust], [18.4, 2.7, 12.2, -1.05, mat.metal]]) {
+  block(m, 7, 2.7, 2.6, x, y, z, { ry });
+}
+
+// ---------------------------------------------------------------- scenery
+// Distant mesas outside the walls, softened by the fog.
+for (let i = 0; i < 26; i++) {
+  const angle = (i / 26) * Math.PI * 2 + between(-0.1, 0.1);
+  const dist = between(120, 190), h = between(14, 40), r = between(12, 28);
+  const mesa = add(new THREE.CylinderGeometry(r * 0.55, r, h, 7), mat.rock,
+    Math.sin(angle) * dist, h / 2 - 1, Math.cos(angle) * dist, between(0, 6));
+  mesa.castShadow = mesa.receiveShadow = false;
+}
+
+// Ankle-high stones, small enough to walk over.
+const pebble = new THREE.DodecahedronGeometry(1);
+for (let i = 0; i < 60; i++) {
+  const angle = between(0, Math.PI * 2), dist = between(4, 26), s = between(0.04, 0.14);
+  add(pebble, mat.rock, Math.sin(angle) * dist, s * 0.4, Math.cos(angle) * dist, between(0, 6)).scale.set(s, s * 0.65, s);
+}
+
+// ---------------------------------------------------------------- pointer-lock look controls
+const SENSITIVITY = 0.0022;                           // radians per mouse count
+const PITCH_LIMIT = THREE.MathUtils.degToRad(85);     // stops short of straight up/down
+let yaw = 0, pitch = 0;
+// Recoil is an offset on top of where the mouse points, so it settles back to the player's aim.
+const recoil = { goal: 0, value: 0 };
+function aimCamera() {
+  camera.rotation.set(THREE.MathUtils.clamp(pitch + recoil.value, -PITCH_LIMIT, PITCH_LIMIT), yaw, 0);
+}
+
+const isLocked = () => document.pointerLockElement === canvas;
+
+async function lockPointer() {
+  if (isLocked()) return;
+  try {
+    // Raw input skips OS mouse acceleration where the browser supports it.
+    await canvas.requestPointerLock({ unadjustedMovement: true });
+  } catch (err) {
+    if (err.name !== 'NotSupportedError') return showLockError();
+    try { await canvas.requestPointerLock(); } catch { showLockError(); }
+  }
+}
+// Browsers refuse to re-lock for about a second after Esc.
+function showLockError() { promptEl.textContent = 'Click again to deploy'; }
+
+canvas.addEventListener('click', lockPointer);
+document.addEventListener('pointerlockerror', showLockError);
+document.addEventListener('pointerlockchange', () => {
+  document.body.classList.toggle('locked', isLocked());
+  if (!isLocked()) promptEl.textContent = isDead() ? 'You were killed — click to redeploy' : 'Paused — click to resume';
+});
+
+document.addEventListener('mousemove', e => {
+  if (!isLocked()) return;
+  const zoom = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2));
+  yaw -= e.movementX * SENSITIVITY * zoom;
+  pitch = THREE.MathUtils.clamp(pitch - e.movementY * SENSITIVITY * zoom, -PITCH_LIMIT, PITCH_LIMIT);
+  aimCamera();
+});
+
+// ---------------------------------------------------------------- keyboard
+// e.code names the physical key, so WASD stays in place on non-QWERTY layouts.
+const BINDINGS = {
+  KeyW: 'forward', ArrowUp: 'forward',
+  KeyS: 'back', ArrowDown: 'back',
+  KeyA: 'left', ArrowLeft: 'left',
+  KeyD: 'right', ArrowRight: 'right',
+  ShiftLeft: 'sprint', ShiftRight: 'sprint',
+  KeyC: 'crouch',
+  Space: 'jump',
+};
+const held = new Set(); // physical keys currently down
+const isDown = action => [...held].some(code => BINDINGS[code] === action);
+let jumpQueued = false;
+
+document.addEventListener('keydown', e => {
+  if (!isLocked() || !BINDINGS[e.code]) return;
+  e.preventDefault();
+  held.add(e.code);
+  if (e.code === 'Space' && !e.repeat) jumpQueued = true; // one jump per press
+});
+document.addEventListener('keyup', e => {
+  held.delete(e.code);
+  if (e.key === 'Meta') held.clear(); // macOS swallows other keyups while Cmd is down
+});
+// A key released while we aren't listening must not stay stuck down.
+function releaseKeys() { held.clear(); jumpQueued = false; }
+window.addEventListener('blur', releaseKeys);
+document.addEventListener('pointerlockchange', () => { if (!isLocked()) releaseKeys(); });
+
+// ---------------------------------------------------------------- player physics
+// Units are metres and seconds.
+const MOVE = {
+  walk: 5, sprint: 8.5, crouch: 2.4,      // top speeds
+  accel: 28, brake: 36, airAccel: 8,      // how fast velocity can change
+  gravity: 20, jump: 7,                   // about a 1.2 m jump
+  standEye: 1.7, crouchEye: 1.05,
+  radius: 0.35, stepHeight: 0.4,          // body radius, tallest ledge walked up without jumping
+};
+const player = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, eye: MOVE.standEye, stepOffset: 0, grounded: true };
+
+// How far a circle (the player by default) overlaps a collider, and which way to push out. Null if clear.
+function overlap(c, x = player.x, z = player.z, radius = MOVE.radius) {
+  const dx = x - c.x, dz = z - c.z;
+  if (c.r !== undefined) { // round: barrels
+    const dist = Math.hypot(dx, dz), reach = c.r + radius;
+    if (dist >= reach) return null;
+    return { nx: dist ? dx / dist : 1, nz: dist ? dz / dist : 0, depth: reach - dist };
+  }
+  const lx = c.cos * dx - c.sin * dz, lz = c.sin * dx + c.cos * dz; // into the box's own axes
+  let nx = lx - THREE.MathUtils.clamp(lx, -c.hw, c.hw);
+  let nz = lz - THREE.MathUtils.clamp(lz, -c.hd, c.hd);
+  const dist = Math.hypot(nx, nz);
+  let depth;
+  if (dist > 0) {
+    if (dist >= radius) return null;
+    nx /= dist; nz /= dist;
+    depth = radius - dist;
+  } else if (c.hw - Math.abs(lx) < c.hd - Math.abs(lz)) { // centre inside: take the shortest way out
+    nx = Math.sign(lx) || 1; nz = 0;
+    depth = c.hw - Math.abs(lx) + radius;
+  } else {
+    nx = 0; nz = Math.sign(lz) || 1;
+    depth = c.hd - Math.abs(lz) + radius;
+  }
+  return { nx: c.cos * nx + c.sin * nz, nz: -c.sin * nx + c.cos * nz, depth };
+}
+
+// Height of the top of the head above the feet.
+const headHeight = eye => eye + 0.1;
+
+function step(dt) {
+  // Stay crouched while something overhead leaves no room to stand.
+  const crouching = isDown('crouch') || (player.eye < MOVE.standEye - 0.01 && colliders.some(c =>
+    c.bottom >= player.y + headHeight(player.eye) - 0.001 &&
+    c.bottom < player.y + headHeight(MOVE.standEye) && overlap(c)));
+  if (jumpQueued && player.grounded) {
+    player.vy = MOVE.jump;
+    player.grounded = false;
+  }
+  jumpQueued = false;
+  const wasGrounded = player.grounded;
+  // On foot, low ledges are stepped onto. In the air they have to be cleared.
+  const reach = wasGrounded ? MOVE.stepHeight : 0.001;
+  const forward = isDown('forward') - isDown('back');
+  const strafe = isDown('right') - isDown('left');
+  // Sprint only drives forward motion; backing up or crouching cancels it.
+  const sprinting = isDown('sprint') && forward > 0 && !isDown('back') && !crouching;
+  player.crouching = crouching;
+  player.sprinting = sprinting && Math.hypot(player.vx, player.vz) > MOVE.walk * boost.speed + 0.5; // actually running
+
+  // Target velocity relative to where the camera faces. Diagonals are no faster.
+  const length = Math.hypot(forward, strafe) || 1;
+  const speed = (crouching ? MOVE.crouch : MOVE.walk) * boost.speed;
+  const ahead = (forward / length) * (sprinting ? MOVE.sprint * boost.speed : speed);
+  const side = (strafe / length) * speed;
+  const sin = Math.sin(yaw), cos = Math.cos(yaw);
+  const targetX = -sin * ahead + cos * side;
+  const targetZ = -cos * ahead - sin * side;
+
+  // Ease velocity toward the target. In the air there is little control and no braking.
+  const moving = forward !== 0 || strafe !== 0;
+  const rate = player.grounded ? (moving ? MOVE.accel : MOVE.brake) : (moving ? MOVE.airAccel : 0);
+  const oldVx = player.vx, oldVz = player.vz;
+  const gapX = targetX - player.vx, gapZ = targetZ - player.vz;
+  const gap = Math.hypot(gapX, gapZ);
+  if (gap > 0) {
+    const k = Math.min(1, (rate * dt) / gap);
+    player.vx += gapX * k;
+    player.vz += gapZ * k;
+  }
+  player.x += (oldVx + player.vx) / 2 * dt;
+  player.z += (oldVz + player.vz) / 2 * dt;
+
+  // Walls: push out of anything level with the body, and drop the velocity into it so we slide.
+  const feet = player.y, head = feet + headHeight(player.eye);
+  for (const c of colliders) {
+    if (c.top <= feet + reach || c.bottom >= head - 0.001) continue;
+    const hit = overlap(c);
+    if (!hit) continue;
+    player.x += hit.nx * hit.depth;
+    player.z += hit.nz * hit.depth;
+    const into = player.vx * hit.nx + player.vz * hit.nz;
+    if (into < 0) {
+      player.vx -= into * hit.nx;
+      player.vz -= into * hit.nz;
+    }
+  }
+
+  // Gravity always applies; the ground or the top of a solid is what stops the fall.
+  player.y += player.vy * dt - 0.5 * MOVE.gravity * dt * dt;
+  player.vy -= MOVE.gravity * dt;
+
+  // Head bumps on ceilings.
+  if (player.y > feet) {
+    for (const c of colliders) {
+      if (c.bottom >= head - 0.001 && player.y + headHeight(player.eye) > c.bottom && overlap(c)) {
+        player.y = c.bottom - headHeight(player.eye);
+        player.vy = 0;
+      }
+    }
+  }
+
+  let floor = 0;
+  for (const c of colliders) {
+    if (c.top > floor && c.top <= feet + reach && overlap(c)) floor = c.top;
+  }
+  // Land, or stay glued to the stairs on the way down instead of hopping off each one.
+  player.grounded = player.y <= floor || (wasGrounded && feet - floor <= MOVE.stepHeight);
+  if (player.grounded) {
+    player.y = floor;
+    player.vy = 0;
+    if (wasGrounded) player.stepOffset += feet - floor; // let the camera glide over the step
+  }
+  player.stepOffset *= Math.exp(-18 * dt);
+
+  const eyeTarget = crouching ? MOVE.crouchEye : MOVE.standEye;
+  player.eye += (eyeTarget - player.eye) * (1 - Math.exp(-12 * dt));
+}
+
+// Split long frames into small steps, so jumps and collisions behave the same at any frame rate.
+function update(dt) {
+  const steps = Math.ceil(dt / (1 / 120));
+  for (let i = 0; i < steps; i++) step(dt / steps);
+  camera.position.set(player.x, player.y + player.eye + player.stepOffset, player.z);
+}
+
+// ---------------------------------------------------------------- weapon stats
+// interval: seconds between shots. spread: half-angle of the bullet cone in degrees.
+// climb: camera kick up, degrees. push: how far the model jumps back, metres. tilt: its muzzle rise, radians.
+// flash: muzzle flash size, metres.
+const WEAPONS = [
+  { id: 'pistol',  name: 'Pistol',       damage: 34,  interval: 0.17, clip: 12, reserve: 60,  reload: 1.1,  spread: 1.1, range: 120, climb: 1.1, push: 0.07, tilt: 0.24, flash: 0.15 },
+  { id: 'rifle',   name: 'Assault Rifle', damage: 26, interval: 0.1,  clip: 30, reserve: 150, reload: 2.2,  spread: 1.8, range: 200, auto: true, climb: 0.45, push: 0.045, tilt: 0.06, flash: 0.17 },
+  // Pellets each do `damage`.
+  { id: 'shotgun', name: 'Pump Shotgun', damage: 14,  interval: 0.9,  clip: 6,  reserve: 30,  reload: 2.8,  spread: 4.5, range: 60, pellets: 8, climb: 3.2, push: 0.14, tilt: 0.3, flash: 0.3 },
+  // `spread` is from the hip; `scopedSpread` is through the scope.
+  { id: 'sniper',  name: 'Sniper Rifle', damage: 150, interval: 1.4,  clip: 5,  reserve: 20,  reload: 3.0,  spread: 5,   range: 400, scopedSpread: 0.03, scopeFov: 18, climb: 4.5, push: 0.17, tilt: 0.2, flash: 0.26 },
+  { id: 'knife',   name: 'Knife',        damage: 55,  interval: 0.5,  clip: null, reserve: null, reload: 0, spread: 0,  range: 2, melee: true },
+];
+// What perks have changed so far this run.
+const boost = { speed: 1, reload: 1, damage: 1 };
+const reloadTime = w => w.reload * boost.reload;
+
+const HEADSHOT_MULTIPLIER = 2.5; // damage to the head compared with anywhere else
+const DRAW_TIME = 0.35;   // raising a weapon after switching to it
+const HEAT_PER_SHOT = 0.12;  // automatic fire: reaches full build-up after about nine rounds
+const HEAT_BONUS = 0.5;      // extra recoil and kickback at full build-up (0.5 = +50%)
+const BASE_FOV = camera.fov;
+
+const arsenal = WEAPONS.map(stats => ({ ...stats, ammo: stats.clip, spare: stats.reserve, cooldown: 0, burst: false }));
+const gun = { index: 0, drawing: DRAW_TIME, reloading: 0, trigger: false, buffered: 0, scoped: false, push: { goal: 0, value: 0 }, heat: 0, flash: 0, flashNew: false, swing: 0, sinceShot: 99 };
+const current = () => arsenal[gun.index];
+
+// ---------------------------------------------------------------- first-person weapon models
+// Drawn in their own scene on top of the world, so a barrel never pokes through a wall.
+const viewScene = new THREE.Scene();
+const viewCamera = new THREE.PerspectiveCamera(55, camera.aspect, 0.01, 10);
+viewScene.add(new THREE.HemisphereLight('#c8d4f4', '#8a6a48', 2.4));
+const viewSun = new THREE.DirectionalLight('#ffd3a0', 2.2);
+viewSun.position.set(-1, 1.5, 0.3);
+viewScene.add(viewSun);
+
+const steel = new THREE.MeshStandardMaterial({ color: '#7d838c', roughness: 0.45, metalness: 0.45 });
+const polymer = new THREE.MeshStandardMaterial({ color: '#46484d', roughness: 0.7 });
+const olive = new THREE.MeshStandardMaterial({ color: '#59603f', roughness: 0.75 });
+const blade = new THREE.MeshStandardMaterial({ color: '#c9ced6', roughness: 0.25, metalness: 0.8 });
+const glove = new THREE.MeshStandardMaterial({ color: '#4a3b28', roughness: 1 });
+const stockWood = new THREE.MeshStandardMaterial({ map: plankTex, color: '#c9a07a', roughness: 0.8 });
+
+function part(parent, geo, material, x, y, z, rx = 0) {
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.position.set(x, y, z);
+  mesh.rotation.x = rx;
+  parent.add(mesh);
+  return mesh;
+}
+const slabAt = (g, m, w, h, d, x, y, z, rx) => part(g, new THREE.BoxGeometry(w, h, d), m, x, y, z, rx);
+// A cylinder lying along the barrel axis.
+const tube = (g, m, r, len, x, y, z) => part(g, new THREE.CylinderGeometry(r, r, len, 14), m, x, y, z, Math.PI / 2);
+const hand = (g, x, y, z) => {
+  slabAt(g, glove, 0.075, 0.085, 0.085, x, y, z).userData.hand = true;
+  slabAt(g, olive, 0.09, 0.09, 0.34, x + 0.03, y - 0.09, z + 0.2, 0.4).userData.hand = true; // forearm
+};
+
+// Each model returns its group, where the muzzle is, and any part that cycles between shots.
+const MODELS = {
+  pistol(g) {
+    const slide = slabAt(g, steel, 0.055, 0.065, 0.27, 0, 0.02, -0.06);
+    slabAt(g, polymer, 0.05, 0.035, 0.22, 0, -0.03, -0.04);
+    slabAt(g, polymer, 0.05, 0.14, 0.07, 0, -0.1, 0.05, 0.25);
+    slabAt(g, steel, 0.012, 0.018, 0.012, 0, 0.062, -0.18);
+    hand(g, 0, -0.11, 0.07);
+    return { muzzle: [0, 0.02, -0.22], cycle: slide, travel: 0.05 };
+  },
+  rifle(g) {
+    slabAt(g, steel, 0.07, 0.1, 0.36, 0, 0, -0.02);
+    slabAt(g, olive, 0.075, 0.085, 0.22, 0, -0.005, -0.31);
+    tube(g, steel, 0.016, 0.22, 0, 0.012, -0.52);
+    slabAt(g, polymer, 0.045, 0.18, 0.08, 0, -0.13, -0.07, -0.25);
+    slabAt(g, polymer, 0.045, 0.12, 0.055, 0, -0.1, 0.11, 0.3);
+    slabAt(g, olive, 0.055, 0.09, 0.2, 0, -0.015, 0.25);
+    slabAt(g, polymer, 0.02, 0.04, 0.09, 0, 0.07, 0.02);
+    slabAt(g, polymer, 0.012, 0.05, 0.012, 0, 0.07, -0.4);
+    hand(g, 0, -0.11, 0.12);
+    hand(g, -0.01, -0.07, -0.3);
+    return { muzzle: [0, 0.012, -0.65] };
+  },
+  shotgun(g) {
+    slabAt(g, steel, 0.07, 0.09, 0.26, 0, 0, 0);
+    tube(g, steel, 0.024, 0.5, 0, 0.025, -0.38);
+    tube(g, steel, 0.019, 0.42, 0, -0.025, -0.34);
+    const pump = tube(g, stockWood, 0.037, 0.17, 0, -0.025, -0.34);
+    slabAt(g, stockWood, 0.055, 0.09, 0.28, 0, -0.045, 0.25, 0.18);
+    hand(g, 0, -0.08, 0.1);
+    hand(g, -0.01, -0.08, -0.33);
+    return { muzzle: [0, 0.025, -0.65], cycle: pump, travel: 0.12 };
+  },
+  sniper(g) {
+    slabAt(g, olive, 0.07, 0.09, 0.42, 0, -0.01, -0.03);
+    tube(g, steel, 0.018, 0.5, 0, 0.01, -0.48);
+    slabAt(g, polymer, 0.036, 0.036, 0.07, 0, 0.01, -0.75);
+    tube(g, polymer, 0.032, 0.26, 0, 0.1, -0.03);
+    tube(g, polymer, 0.043, 0.06, 0, 0.1, -0.17);
+    for (const z of [-0.09, 0.05]) slabAt(g, steel, 0.022, 0.05, 0.022, 0, 0.055, z);
+    slabAt(g, olive, 0.06, 0.1, 0.26, 0, -0.035, 0.28, 0.08);
+    slabAt(g, polymer, 0.045, 0.08, 0.07, 0, -0.085, -0.06);
+    const bolt = slabAt(g, blade, 0.07, 0.018, 0.018, 0.055, 0.025, 0.1);
+    hand(g, 0, -0.09, 0.14);
+    hand(g, -0.01, -0.07, -0.22);
+    return { muzzle: [0, 0.01, -0.8], cycle: bolt, travel: 0.09 };
+  },
+  knife(g) {
+    slabAt(g, blade, 0.012, 0.045, 0.22, 0, 0.012, -0.17);
+    part(g, new THREE.ConeGeometry(0.0225, 0.07, 4), blade, 0, 0.012, -0.315, -Math.PI / 2).scale.x = 0.27;
+    slabAt(g, steel, 0.03, 0.075, 0.018, 0, 0.005, -0.055);
+    slabAt(g, polymer, 0.032, 0.04, 0.13, 0, 0, 0.02);
+    hand(g, 0, -0.01, 0.03);
+    return { muzzle: null };
+  },
+};
+
+const views = arsenal.map(w => {
+  const group = new THREE.Group();
+  const info = MODELS[w.id](group);
+  group.visible = false;
+  group.scale.setScalar(0.72);
+  viewScene.add(group);
+  return { group, ...info, home: info.cycle ? info.cycle.position.z : 0 };
+});
+
+// Muzzle flash: a hot centre with ragged spikes, as a sprite so it always faces the eye.
+const flashTex = canvasTexture(128, (ctx, size) => {
+  const c = size / 2;
+  ctx.translate(c, c);
+  ctx.fillStyle = 'rgba(255, 176, 48, 0.9)';
+  ctx.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const r = i % 2 ? c * 0.2 : c * (i % 4 ? 0.62 : 0.98), a = (i / 16) * Math.PI * 2;
+    ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  ctx.fill();
+  const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, c * 0.7);
+  glow.addColorStop(0, 'rgba(255, 255, 240, 1)');
+  glow.addColorStop(0.35, 'rgba(255, 214, 110, 0.85)');
+  glow.addColorStop(1, 'rgba(255, 100, 0, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(-c, -c, size, size);
+});
+const flash = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: flashTex, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false,
+}));
+flash.renderOrder = 10;
+flash.visible = false;
+viewScene.add(flash);
+const FLASH_TIME = 0.05;
+
+// ---------------------------------------------------------------- practice targets
+scene.updateMatrixWorld();
+const worldMeshes = scene.children.filter(o => o.isMesh && o !== sky); // what bullets can hit
+
+const targetPaint = canvasTexture(256, (ctx, s) => {
+  ctx.fillStyle = '#e9dfc6';
+  ctx.fillRect(0, 0, s, s);
+  for (let r = 5; r > 0; r--) {
+    ctx.fillStyle = r % 2 ? '#b03a28' : '#e9dfc6';
+    ctx.beginPath(); ctx.arc(s / 2, s / 2, r * 22, 0, Math.PI * 2); ctx.fill();
+  }
+});
+const targets = [[-2.5, -5], [3, -15], [-3, -22], [14, -2], [-12, 8], [0, 23]].map(([x, z]) => {
+  const group = new THREE.Group();
+  group.position.set(x, 0, z);
+  group.rotation.y = Math.atan2(-x, -z); // face the middle of the yard
+  const pivot = new THREE.Group();       // hinged at the ground so it can fall over
+  group.add(pivot);
+  const face = new THREE.MeshStandardMaterial({ map: targetPaint, roughness: 0.9 });
+  const meshes = [
+    part(pivot, new THREE.BoxGeometry(0.1, 0.7, 0.08), mat.plank, 0, 0.35, 0),
+    part(pivot, new THREE.BoxGeometry(0.65, 0.8, 0.08), face, 0, 1.1, 0),
+    part(pivot, new THREE.BoxGeometry(0.34, 0.32, 0.08), face, 0, 1.66, 0),
+  ];
+  scene.add(group);
+  solidRound(x, z, 0.25, 0, 1.82);
+  const target = { group, pivot, meshes, collider: colliders.at(-1), health: 100, down: 0 };
+  for (const m of meshes) {
+    m.castShadow = m.receiveShadow = true;
+    m.userData.target = target;
+  }
+  meshes[2].userData.zone = 'head';
+  return target;
+});
+
+function damageTarget(target, amount) {
+  target.health -= amount;
+  if (target.health > 0) return false;
+  target.down = target.respawn ?? 3; // seconds before it stands back up
+  target.collider.top = 0;           // something lying down is not in the way
+  return true;
+}
+
+// ---------------------------------------------------------------- hostiles
+const HOSTILE = {
+  health: 100,
+  radius: 0.32, height: 1.85,
+  wanderRadius: 1.2,      // how far from its spawn point a patrolling hostile drifts
+  walkSpeed: 0.9,         // metres per second while patrolling
+  runSpeed: 3.0, strafeSpeed: 1.8, seekSpeed: 2.8, returnSpeed: 1.5,
+  turnSpeed: 7,           // radians per second when alerted
+  eyeHeight: 1.75, sightRange: 32,
+  strafeWithin: 10, advanceBeyond: 13, // metres from the player
+  seekTime: 6,            // seconds spent hunting after losing sight
+};
+
+const camoTex = canvasTexture(128, (ctx, size) => {
+  ctx.fillStyle = '#5a5140';
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 70; i++) {
+    ctx.fillStyle = ['#3b3a2a', '#776a4c', '#2d2820'][i % 3];
+    ctx.beginPath();
+    ctx.ellipse(between(10, size - 10), between(10, size - 10), between(4, 12), between(3, 8), between(0, 3), 0, Math.PI * 2);
+    ctx.fill();
+  }
+});
+const kit = {
+  camo: new THREE.MeshStandardMaterial({ map: camoTex, roughness: 1 }),
+  vest: new THREE.MeshStandardMaterial({ color: '#2b2a26', roughness: 0.9 }),
+  red: new THREE.MeshStandardMaterial({ color: '#a8261c', roughness: 0.8 }), // marks them as hostile
+  skin: new THREE.MeshStandardMaterial({ color: '#b07f58', roughness: 0.9 }),
+  boot: new THREE.MeshStandardMaterial({ color: '#241a12', roughness: 0.9 }),
+  gun: new THREE.MeshStandardMaterial({ color: '#4a4d53', roughness: 0.5, metalness: 0.4 }),
+};
+
+// Build one soldier facing +Z with its feet at the origin. Returns the parts that animate.
+function buildSoldier() {
+  const body = new THREE.Group();  // tips over from the feet when killed
+  const meshes = [];               // what bullets can hit
+  const box = (parent, material, w, h, d, x, y, z, hittable = true) => {
+    const mesh = part(parent, new THREE.BoxGeometry(w, h, d), material, x, y, z);
+    mesh.castShadow = mesh.receiveShadow = true;
+    if (hittable) meshes.push(mesh);
+    return mesh;
+  };
+  const joint = (parent, x, y, z) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(x, y, z);
+    parent.add(pivot);
+    return pivot;
+  };
+
+  const torso = joint(body, 0, 0, 0);
+  box(torso, kit.camo, 0.52, 0.64, 0.28, 0, 1.22, 0);
+  box(torso, kit.vest, 0.56, 0.38, 0.34, 0, 1.27, 0);
+  box(torso, kit.vest, 0.54, 0.09, 0.31, 0, 0.93, 0); // belt
+
+  const head = joint(torso, 0, 1.56, 0);
+  box(head, kit.skin, 0.28, 0.28, 0.28, 0, 0.15, 0);
+  box(head, kit.vest, 0.32, 0.12, 0.32, 0, 0.31, 0);        // helmet
+  box(head, kit.red, 0.29, 0.11, 0.29, 0, 0.08, 0);         // face scarf
+  for (const x of [-0.065, 0.065]) box(head, kit.boot, 0.05, 0.035, 0.01, x, 0.19, 0.145); // eyes
+  for (const m of head.children) m.userData.zone = 'head'; // helmet, face and scarf all count
+
+  // Limbs hang below their pivot, so rotating the pivot swings the whole limb.
+  const legs = [-1, 1].map(side => {
+    const hip = joint(body, side * 0.14, 0.9, 0);
+    box(hip, kit.camo, 0.2, 0.8, 0.22, 0, -0.4, 0);
+    box(hip, kit.boot, 0.22, 0.12, 0.3, 0, -0.84, 0.04);
+    return hip;
+  });
+  // The soldier faces +Z, so its right arm is on the -X side.
+  const arms = [-1, 1].map(side => {
+    const shoulder = joint(torso, side * 0.35, 1.48, 0);
+    box(shoulder, kit.camo, 0.15, 0.58, 0.17, 0, -0.26, 0);
+    box(shoulder, kit.skin, 0.11, 0.12, 0.12, 0, -0.61, 0);
+    if (side < 0) box(shoulder, kit.red, 0.17, 0.08, 0.19, 0, -0.12, 0); // armband
+    return shoulder;
+  });
+
+  // Rifle held in the right hand.
+  const rifle = joint(arms[0], 0, -0.62, 0.02);
+  box(rifle, kit.gun, 0.07, 0.11, 0.46, 0, 0, 0.1, false);
+  box(rifle, kit.gun, 0.035, 0.035, 0.3, 0, 0.02, 0.46, false);
+  box(rifle, kit.boot, 0.06, 0.1, 0.22, 0, -0.01, -0.22, false);
+  box(rifle, kit.vest, 0.05, 0.18, 0.08, 0, -0.12, 0.17, false);
+
+  return { body, torso, head, legs, arms, rifle, meshes };
+}
+
+// Name and health bar floating above the head. Real depth testing, so walls hide it.
+function buildNameplate(name) {
+  const canvas2d = document.createElement('canvas');
+  canvas2d.width = 256;
+  canvas2d.height = 64;
+  const texture = new THREE.CanvasTexture(canvas2d);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const draw = () => {
+    const ctx = canvas2d.getContext('2d');
+    ctx.clearRect(0, 0, 256, 64);
+    ctx.font = "700 44px Rajdhani, system-ui, sans-serif";
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+    ctx.strokeText(name.toUpperCase(), 128, 34);
+    ctx.fillStyle = '#ffe3c2';
+    ctx.fillText(name.toUpperCase(), 128, 34);
+    texture.needsUpdate = true;
+  };
+  draw();
+  document.fonts.load('700 44px Rajdhani').then(draw); // redraw once the web font arrives
+
+  const style = { transparent: true, depthWrite: false, toneMapped: false, fog: false };
+  const plate = new THREE.Group();
+  const label = part(plate, new THREE.PlaneGeometry(0.8, 0.2), new THREE.MeshBasicMaterial({ ...style, map: texture }), 0, 0.14, 0);
+  const back = part(plate, new THREE.PlaneGeometry(0.66, 0.09), new THREE.MeshBasicMaterial({ ...style, color: '#0d0a08', opacity: 0.85 }), 0, 0, 0);
+  const fill = part(plate, new THREE.PlaneGeometry(0.62, 0.055).translate(0.31, 0, 0), // grows from its left edge
+    new THREE.MeshBasicMaterial({ ...style }), -0.31, 0, 0.002);
+  label.renderOrder = back.renderOrder = 2;
+  fill.renderOrder = 3;
+  scene.add(plate);
+  return { plate, fill };
+}
+
+// A hostile may only stand where nothing solid is in the way.
+function spotIsClear(x, z, self) {
+  return !colliders.some(c => c !== self && c.top > 0.2 && c.bottom < HOSTILE.height && overlap(c, x, z, HOSTILE.radius));
+}
+
+// Hostiles are built once and reused: the waves take them from this pool. It is a little larger
+// than the number allowed alive, so a new arrival needn't wait for a body to finish sinking.
+const MAX_ALIVE = 6;
+const hostiles = ['Viper', 'Jackal', 'Rook', 'Hyena', 'Cobra', 'Mamba', 'Raven', 'Wolf', 'Scorpion'].map(name => {
+  const soldier = buildSoldier();
+  const group = new THREE.Group();
+  group.add(soldier.body);
+  solidRound(0, 0, HOSTILE.radius, 0, HOSTILE.height);
+  const hostile = {
+    name, group, ...soldier, ...buildNameplate(name),
+    collider: colliders.at(-1),
+    home: new THREE.Vector2(),
+    homeFacing: 0,
+    respawn: Infinity, // dead stays dead
+    lastSeen: new THREE.Vector2(),
+  };
+  for (const m of hostile.meshes) m.userData.target = hostile;
+  resetHostile(hostile);
+  retireHostile(hostile); // waiting off the field until a wave calls
+  return hostile;
+});
+
+// Stand a hostile up at its home spot, with the toughness of the given wave.
+function resetHostile(h, { health = HOSTILE.health, accuracy = 1, fireRate = 1, speed = 1 } = {}) {
+  Object.assign(h, {
+    state: 'patrol', health, maxHealth: health, accuracy, fireRate, pace: speed, down: 0,
+    goal: null, wait: 1 + Math.random() * 3, facing: h.homeFacing,
+    speed: 0, stride: 0, swing: 0, clock: Math.random() * 10,
+    seesPlayer: false, closing: false, seekTime: 0, path: [], repath: 0, stuck: 0, hunting: false, restless: 3,
+    strafeDir: Math.random() < 0.5 ? -1 : 1, strafeTime: 1, aim: 0, point: 0, sideways: 0,
+    fireTimer: 0, flashTime: 0, deadFor: 0, gone: false, fallSign: -1,
+  });
+  h.group.position.set(h.home.x, 0, h.home.y);
+  h.group.rotation.y = h.facing;
+  h.collider.x = h.home.x;
+  h.collider.z = h.home.y;
+  h.collider.top = HOSTILE.height;
+  h.body.rotation.x = 0;
+  h.body.position.y = 0;
+  scene.add(h.group); // back, if it had been removed
+}
+
+// Take a hostile off the field altogether.
+function retireHostile(h) {
+  Object.assign(h, { down: Infinity, gone: true, health: 0, flashTime: 0, state: 'patrol', seesPlayer: false });
+  h.collider.top = 0;
+  if (h.flash) h.flash.visible = false;
+  scene.remove(h.group);
+}
+
+// Death: topple over, lie a moment, sink into the sand, then leave the scene.
+const DEATH = { topple: 0.6, sinkAt: 1.3, sinkTime: 1.2 };
+function updateDeath(h, dt) {
+  if (h.gone) return;
+  h.deadFor += dt;
+  const fallen = Math.min(1, h.deadFor / DEATH.topple) ** 2; // speeds up as it falls
+  const sunk = THREE.MathUtils.clamp((h.deadFor - DEATH.sinkAt) / DEATH.sinkTime, 0, 1);
+  h.body.rotation.x = h.fallSign * (Math.PI / 2) * fallen;
+  h.body.position.y = 0.18 * fallen - 0.7 * sunk;
+  // Limbs go slack.
+  const k = 1 - Math.exp(-7 * dt);
+  [[h.arms[0], -0.2, -0.7], [h.arms[1], -0.2, 0.7], [h.legs[0], 0, -0.16], [h.legs[1], 0, 0.16]].forEach(([joint, x, z]) => {
+    joint.rotation.x += (x - joint.rotation.x) * k;
+    joint.rotation.z += (z - joint.rotation.z) * k;
+  });
+  if (h.deadFor >= DEATH.sinkAt + DEATH.sinkTime) {
+    h.gone = true;
+    scene.remove(h.group);
+  }
+}
+
+const turnToward = (from, to, step) => {
+  const diff = Math.atan2(Math.sin(to - from), Math.cos(to - from)); // shortest way round
+  return from + THREE.MathUtils.clamp(diff, -step, step);
+};
+
+const gripAt = new THREE.Vector3(), aimQuat = new THREE.Quaternion(), armQuat = new THREE.Quaternion();
+const aimEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+
+// Pose the joints from how fast the hostile actually moved, whatever moved it.
+function animateHostile(h, moved, dt) {
+  h.clock += dt;
+  h.speed = moved / dt;
+  // The stride advances with distance covered, so the feet keep pace with the ground.
+  h.stride += moved * 4.2;
+  const target = Math.min(0.8, h.speed * 0.42); // swing angle in radians
+  h.swing += (target - h.swing) * (1 - Math.exp(-10 * dt));
+  const s = Math.sin(h.stride) * h.swing;
+  const breathe = Math.sin(h.clock * 1.8);
+
+  const forward = 1 - h.sideways;
+  h.legs[0].rotation.set(s * forward, 0, s * h.sideways * 0.6);
+  h.legs[1].rotation.set(-s * forward, 0, -s * h.sideways * 0.6);
+
+  // 0 = rifle low and relaxed (patrol), 1 = shouldered and pointed at the player (attack).
+  const raise = h.state === 'attack' ? 1 : h.state === 'seek' ? 0.55 : 0;
+  h.aim += (raise - h.aim) * (1 - Math.exp(-9 * dt));
+  const mix = THREE.MathUtils.lerp;
+  const rise = h.state === 'attack'
+    ? Math.atan2(camera.position.y - 1.45, Math.hypot(player.x - h.group.position.x, player.z - h.group.position.z)) : 0;
+  h.arms[1].rotation.set(mix(s * 0.9, -1.35 - rise, h.aim), 0, mix(0.06 + breathe * 0.012, -0.85, h.aim)); // left
+  h.arms[0].rotation.set(mix(-0.12 - s * 0.35, -1.4 - rise, h.aim), 0, mix(-0.06 - breathe * 0.012, 0.08, h.aim)); // right, holds the rifle
+  // While attacking, the barrel itself swings onto the player and stays there.
+  h.point += ((h.state === 'attack' ? 1 : 0) - h.point) * (1 - Math.exp(-9 * dt));
+  h.rifle.rotation.set(mix(0.75, 1.4, h.aim), 0, 0);
+  if (h.point > 0.001) {
+    h.group.updateMatrixWorld(true);
+    h.rifle.getWorldPosition(gripAt);
+    const dx = h.lastSeen.x - gripAt.x, dz = h.lastSeen.y - gripAt.z;
+    aimEuler.set(Math.atan2(gripAt.y - (camera.position.y - 0.55), Math.hypot(dx, dz)), Math.atan2(dx, dz), 0);
+    aimQuat.setFromEuler(aimEuler);
+    h.arms[0].getWorldQuaternion(armQuat).invert();
+    h.rifle.quaternion.slerp(armQuat.multiply(aimQuat), h.point);
+  }
+  h.torso.position.y = breathe * 0.008 + Math.abs(Math.cos(h.stride)) * h.swing * 0.04;
+  // Looks around only while standing at ease.
+  h.head.rotation.y = Math.sin(h.clock * 0.55) * 0.55 * Math.max(0, 1 - h.speed) * (1 - h.aim);
+}
+
+function updateHostiles(dt) {
+  if (dt <= 0) return;
+  grace = Math.max(0, grace - dt);
+  for (const h of hostiles) {
+    updateHostileFlash(h, dt);
+    if (h.down > 0) {
+      updateDeath(h, dt);
+      continue;
+    }
+    const { x, z } = h.group.position;
+    think(h, dt);
+    h.group.rotation.y = h.facing;
+    const dx = h.group.position.x - x, dz = h.group.position.z - z, moved = Math.hypot(dx, dz);
+    // How much of this step was across the body rather than along it.
+    const across = moved > 1e-5 ? Math.abs(dx * Math.cos(h.facing) - dz * Math.sin(h.facing)) / moved : 0;
+    h.sideways += (across - h.sideways) * (1 - Math.exp(-8 * dt));
+    animateHostile(h, moved, dt);
+    updateFire(h, dt);
+  }
+}
+
+const healthColor = new THREE.Color(), lowColor = new THREE.Color('#ff3b24'), fullColor = new THREE.Color('#7ddc4a');
+function updateNameplates() {
+  const zoom = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2));
+  for (const h of hostiles) {
+    h.group.rotation.y = h.facing;
+    h.plate.visible = h.down <= 0;
+    h.plate.position.set(h.group.position.x, 2.12, h.group.position.z);
+    h.plate.quaternion.copy(camera.quaternion);
+    // Grows with distance so it stays readable, without ballooning through the scope.
+    const dist = camera.position.distanceTo(h.plate.position);
+    h.plate.scale.setScalar(THREE.MathUtils.clamp(dist * zoom / 4.5, 0.75, 5));
+    const ratio = Math.max(0, h.health / h.maxHealth);
+    h.fill.scale.x = Math.max(ratio, 0.001);
+    h.fill.material.color.copy(healthColor.lerpColors(lowColor, fullColor, ratio));
+  }
+}
+
+// ---------------------------------------------------------------- hostile navigation
+// A grid over the compound marks where a hostile's body fits. A* finds a way round cover.
+const CELL = 0.5;
+const GRID = Math.round((HALF * 2) / CELL);
+const cellCentre = i => -HALF + (i + 0.5) * CELL;
+const cellOf = v => THREE.MathUtils.clamp(Math.floor((v + HALF) / CELL), 0, GRID - 1);
+let blocked = null;
+
+function buildGrid() {
+  const moving = new Set(hostiles.map(h => h.collider));
+  const solids = colliders.filter(c => !moving.has(c) && c.top > 0.2 && c.bottom < HOSTILE.height);
+  blocked = new Uint8Array(GRID * GRID);
+  for (let j = 0; j < GRID; j++) {
+    for (let i = 0; i < GRID; i++) {
+      blocked[j * GRID + i] = solids.some(c => overlap(c, cellCentre(i), cellCentre(j), HOSTILE.radius + 0.05)) ? 1 : 0;
+    }
+  }
+}
+
+const isFree = (i, j) => i >= 0 && j >= 0 && i < GRID && j < GRID && !blocked[j * GRID + i];
+
+// The open cell closest to a point, for goals on top of a crate or against a wall.
+function nearestFree(x, z) {
+  const ci = cellOf(x), cj = cellOf(z);
+  for (let r = 0; r < 14; r++) {
+    let best = null, bestDist = Infinity;
+    for (let j = cj - r; j <= cj + r; j++) {
+      for (let i = ci - r; i <= ci + r; i++) {
+        if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r || !isFree(i, j)) continue;
+        const dist = Math.hypot(cellCentre(i) - x, cellCentre(j) - z);
+        if (dist < bestDist) { bestDist = dist; best = j * GRID + i; }
+      }
+    }
+    if (best !== null) return best;
+  }
+  return null;
+}
+
+function straightWalk(ax, az, bx, bz) {
+  const steps = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.15);
+  for (let k = 1; k <= steps; k++) {
+    if (!isFree(cellOf(ax + (bx - ax) * k / steps), cellOf(az + (bz - az) * k / steps))) return false;
+  }
+  return true;
+}
+
+// Returns a list of points to walk through, ending at (or as near as possible to) the goal.
+function findPath(ax, az, bx, bz) {
+  if (!blocked) buildGrid();
+  const start = nearestFree(ax, az), goal = nearestFree(bx, bz);
+  if (start === null || goal === null) return [];
+  const gi = goal % GRID, gj = (goal / GRID) | 0;
+  const estimate = n => {
+    const dx = Math.abs(n % GRID - gi), dz = Math.abs(((n / GRID) | 0) - gj);
+    return Math.max(dx, dz) + 0.414 * Math.min(dx, dz);
+  };
+  const cost = new Float32Array(GRID * GRID).fill(Infinity);
+  const from = new Int32Array(GRID * GRID).fill(-1);
+  const done = new Uint8Array(GRID * GRID);
+  const heap = []; // [priority, cell], smallest first
+  const push = item => {
+    let i = heap.push(item) - 1;
+    for (let p; i && heap[(p = (i - 1) >> 1)][0] > item[0]; i = p) heap[i] = heap[p];
+    heap[i] = item;
+  };
+  const pop = () => {
+    const top = heap[0], last = heap.pop();
+    if (heap.length) {
+      let i = 0;
+      for (let c; (c = i * 2 + 1) < heap.length; i = c) {
+        if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++;
+        if (heap[c][0] >= last[0]) break;
+        heap[i] = heap[c];
+      }
+      heap[i] = last;
+    }
+    return top;
+  };
+
+  cost[start] = 0;
+  push([estimate(start), start]);
+  let closest = start;
+  while (heap.length) {
+    const n = pop()[1];
+    if (done[n]) continue;
+    done[n] = 1;
+    if (estimate(n) < estimate(closest)) closest = n;
+    if (n === goal) break;
+    const i = n % GRID, j = (n / GRID) | 0;
+    for (let dj = -1; dj <= 1; dj++) {
+      for (let di = -1; di <= 1; di++) {
+        if ((!di && !dj) || !isFree(i + di, j + dj)) continue;
+        if (di && dj && (!isFree(i + di, j) || !isFree(i, j + dj))) continue; // no cutting corners
+        const m = n + dj * GRID + di;
+        const next = cost[n] + (di && dj ? 1.414 : 1);
+        if (next < cost[m]) {
+          cost[m] = next;
+          from[m] = n;
+          push([next + estimate(m), m]);
+        }
+      }
+    }
+  }
+
+  const cells = [];
+  for (let n = closest; n !== -1; n = from[n]) cells.unshift({ x: cellCentre(n % GRID), z: cellCentre((n / GRID) | 0) });
+  // Cut the grid zig-zags: head straight for the furthest point that can be walked to directly.
+  const path = [];
+  let x = ax, z = az;
+  for (let k = 0; k < cells.length;) {
+    let reach = cells.length - 1;
+    while (reach > k && !straightWalk(x, z, cells[reach].x, cells[reach].z)) reach--;
+    path.push(cells[reach]);
+    ({ x, z } = cells[reach]);
+    k = reach + 1;
+  }
+  return path;
+}
+
+// ---------------------------------------------------------------- hostile senses and behaviour
+const sightRay = new THREE.Raycaster();
+const eye = new THREE.Vector3(), toPlayer = new THREE.Vector3();
+
+// Every piece of world geometry with its bounding box, so a sight ray only tests the few it
+// passes near. Each sandbag is listed on its own, as a stand-in mesh at its instance position.
+const sightBlockers = worldMeshes.filter(m => m !== ground).flatMap(mesh => {
+  if (!mesh.isInstancedMesh) return [mesh];
+  return Array.from({ length: mesh.count }, (_, i) => {
+    const bag = new THREE.Mesh(mesh.geometry, mesh.material);
+    mesh.getMatrixAt(i, bag.matrixWorld);
+    bag.matrixWorld.premultiply(mesh.matrixWorld);
+    return bag;
+  });
+}).map(mesh => {
+  if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+  return { mesh, box: mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld) };
+});
+
+// A real ray from the hostile's eyes to the player's, tested against the world's triangles.
+function canSeePlayer(h) {
+  eye.set(h.group.position.x, HOSTILE.eyeHeight, h.group.position.z);
+  toPlayer.subVectors(camera.position, eye);
+  const dist = toPlayer.length();
+  if (dist > HOSTILE.sightRange) return false;
+  sightRay.set(eye, toPlayer.divideScalar(dist));
+  sightRay.far = dist;
+  const hits = [];
+  for (const { mesh, box } of sightBlockers) {
+    if (box.distanceToPoint(eye) > dist || !sightRay.ray.intersectsBox(box)) continue;
+    mesh.raycast(sightRay, hits);
+    if (hits.length) return false; // one blocker is enough
+  }
+  return true;
+}
+
+// Step by (dx, dz), sliding along anything solid, other hostiles and the player included.
+function moveHostile(h, dx, dz) {
+  const pos = h.group.position;
+  let x = pos.x + dx, z = pos.z + dz;
+  for (const c of colliders) {
+    if (c === h.collider || c.top <= 0.2 || c.bottom >= HOSTILE.height) continue;
+    const hit = overlap(c, x, z, HOSTILE.radius);
+    if (hit) { x += hit.nx * hit.depth; z += hit.nz * hit.depth; }
+  }
+  const apart = HOSTILE.radius + MOVE.radius;
+  const px = x - player.x, pz = z - player.z, gap = Math.hypot(px, pz);
+  if (gap < apart && player.y < HOSTILE.height) {
+    x = player.x + (px / (gap || 1)) * apart;
+    z = player.z + (pz / (gap || 1)) * apart;
+  }
+  // Refuse a step into something solid, unless already overlapping and in need of a way out.
+  if (!spotIsClear(x, z, h.collider) && spotIsClear(pos.x, pos.z, h.collider)) return;
+  pos.x = h.collider.x = x;
+  pos.z = h.collider.z = z;
+}
+
+// Walk the path to a point. Returns the heading while moving, or null once there.
+function travel(h, goalX, goalZ, speed, dt) {
+  const pos = h.group.position;
+  if (Math.hypot(goalX - pos.x, goalZ - pos.z) < 0.35) return null;
+  h.repath -= dt;
+  if (h.repath <= 0 || !h.path.length) {
+    h.path = findPath(pos.x, pos.z, goalX, goalZ);
+    h.repath = 0.4 + Math.random() * 0.2; // staggered, so they don't all plan on one frame
+  }
+  while (h.path.length && Math.hypot(h.path[0].x - pos.x, h.path[0].z - pos.z) < 0.15) h.path.shift();
+  if (!h.path.length) return null;
+  const dx = h.path[0].x - pos.x, dz = h.path[0].z - pos.z, left = Math.hypot(dx, dz);
+  const step = Math.min(left, speed * dt);
+  const x = pos.x, z = pos.z;
+  moveHostile(h, (dx / left) * step, (dz / left) * step);
+  // Nose to nose with another hostile? Step aside for a moment.
+  if (Math.hypot(pos.x - x, pos.z - z) < step * 0.3) h.stuck += dt;
+  else h.stuck = Math.max(0, h.stuck - dt);
+  if (h.stuck > 0.4) moveHostile(h, (dz / left) * speed * dt * h.strafeDir, (-dx / left) * speed * dt * h.strafeDir);
+  if (h.stuck > 1.2) { h.stuck = 0; h.strafeDir *= -1; }
+  return Math.atan2(dx, dz);
+}
+
+function setState(h, state) {
+  if (h.state === state) return;
+  h.state = state;
+  h.path = [];
+  h.repath = 0;
+  h.goal = null;
+  h.wait = 1 + Math.random() * 2;
+}
+
+// Attack: face the player, close the distance if far, circle side to side once near.
+function attackPlayer(h, dt) {
+  const pos = h.group.position;
+  const dx = player.x - pos.x, dz = player.z - pos.z, dist = Math.hypot(dx, dz) || 1;
+  h.facing = turnToward(h.facing, Math.atan2(dx, dz), HOSTILE.turnSpeed * dt);
+  // Two distances, so it doesn't flicker between advancing and strafing at the boundary.
+  if (dist > HOSTILE.advanceBeyond) h.closing = true;
+  else if (dist <= HOSTILE.strafeWithin) h.closing = false;
+
+  if (h.closing) {
+    travel(h, player.x, player.z, HOSTILE.runSpeed * h.pace, dt);
+    return;
+  }
+  const sideX = (dz / dist) * h.strafeDir, sideZ = (-dx / dist) * h.strafeDir;
+  h.strafeTime -= dt;
+  const walled = !spotIsClear(pos.x + sideX * 0.5, pos.z + sideZ * 0.5, h.collider);
+  if (h.strafeTime <= 0 || walled) {
+    h.strafeDir *= -1;
+    h.strafeTime = 0.8 + Math.random() * 1.4;
+  } else {
+    moveHostile(h, sideX * HOSTILE.strafeSpeed * h.pace * dt, sideZ * HOSTILE.strafeSpeed * h.pace * dt);
+  }
+}
+
+// Seek: head for where the player was last seen, look around, and give up after a while.
+function seek(h, dt) {
+  const heading = travel(h, h.lastSeen.x, h.lastSeen.y, HOSTILE.seekSpeed * h.pace, dt);
+  if (heading === null) h.facing += Math.sin(h.clock * 1.7) * 2.2 * dt; // arrived: sweep left and right
+  else h.facing = turnToward(h.facing, heading, HOSTILE.turnSpeed * dt);
+  if ((h.seekTime -= dt) <= 0) {
+    setState(h, 'patrol');
+    h.hunting = false;
+    h.home.set(h.group.position.x, h.group.position.z); // wait here, not back at the spawn point
+    h.homeFacing = h.facing;
+    h.restless = 2 + Math.random() * 3;
+  }
+}
+
+// Set off toward where the player is now, with long enough to get there and look around.
+function sendHunting(h) {
+  setState(h, 'seek');
+  h.hunting = true;
+  h.lastSeen.set(player.x, player.z);
+  const dist = Math.hypot(player.x - h.group.position.x, player.z - h.group.position.z);
+  h.seekTime = HOSTILE.seekTime + dist / (HOSTILE.seekSpeed * h.pace);
+}
+
+// Patrol: mostly standing, now and then shuffling to another spot close to home.
+function patrol(h, dt) {
+  const pos = h.group.position;
+  let wanted = h.homeFacing;
+  if (Math.hypot(pos.x - h.home.x, pos.z - h.home.y) > HOSTILE.wanderRadius + 0.5) { // walk back first
+    const heading = travel(h, h.home.x, h.home.y, HOSTILE.returnSpeed * h.pace, dt);
+    if (heading !== null) wanted = heading;
+    h.goal = null;
+  } else if (h.goal) {
+    const dx = h.goal.x - pos.x, dz = h.goal.y - pos.z;
+    const left = Math.hypot(dx, dz);
+    wanted = Math.atan2(dx, dz);
+    const facingIt = Math.abs(Math.atan2(Math.sin(wanted - h.facing), Math.cos(wanted - h.facing))) < 0.5;
+    if (facingIt) { // turn first, then walk
+      const move = Math.min(left, HOSTILE.walkSpeed * h.pace * dt);
+      const x = pos.x, z = pos.z;
+      moveHostile(h, (dx / left) * move, (dz / left) * move);
+      if (left < 0.05 || Math.hypot(pos.x - x, pos.z - z) < move * 0.5) {
+        h.goal = null;
+        h.wait = 2 + Math.random() * 4;
+      }
+    }
+  } else if ((h.wait -= dt) <= 0) {
+    const a = Math.random() * Math.PI * 2, r = 0.4 + Math.random() * (HOSTILE.wanderRadius - 0.4);
+    const goal = new THREE.Vector2(h.home.x + Math.sin(a) * r, h.home.y + Math.cos(a) * r);
+    if (spotIsClear(goal.x, goal.y, h.collider)) h.goal = goal;
+    else h.wait = 0.5;
+  }
+  h.facing = turnToward(h.facing, wanted, 2.5 * dt);
+}
+
+function think(h, dt) {
+  h.seesPlayer = canSeePlayer(h); // every frame
+  if (h.seesPlayer) {
+    // Fresh contact takes a moment to react to; a briefly broken line of sight takes less.
+    if (h.state === 'patrol' || h.hunting) h.fireTimer = pick(FIRE.reaction);
+    else if (h.state === 'seek') h.fireTimer = Math.max(h.fireTimer, 0.35);
+    h.hunting = false;
+    setState(h, 'attack');
+    h.lastSeen.set(player.x, player.z);
+  } else if (h.state === 'attack') {
+    setState(h, 'seek');
+    h.seekTime = HOSTILE.seekTime;
+  } else if (h.state === 'patrol' && (h.restless -= dt) <= 0) {
+    sendHunting(h);
+  }
+  if (h.state === 'attack') attackPlayer(h, dt);
+  else if (h.state === 'seek') seek(h, dt);
+  else patrol(h, dt);
+}
+
+// ---------------------------------------------------------------- scorch marks
+const scorchTex = canvasTexture(128, (ctx, size) => {
+  const c = size / 2;
+  const burn = ctx.createRadialGradient(c, c, 0, c, c, c * 0.75);
+  burn.addColorStop(0, 'rgba(8, 5, 3, 1)');
+  burn.addColorStop(0.3, 'rgba(18, 11, 6, 0.92)');
+  burn.addColorStop(0.65, 'rgba(34, 22, 12, 0.55)');
+  burn.addColorStop(1, 'rgba(40, 26, 14, 0)');
+  ctx.fillStyle = burn;
+  ctx.fillRect(0, 0, size, size);
+  // Ragged streaks and soot specks around the edge.
+  ctx.strokeStyle = 'rgba(15, 9, 5, 0.6)';
+  for (let i = 0; i < 22; i++) {
+    const a = between(0, Math.PI * 2), r = between(c * 0.5, c * 0.95);
+    ctx.lineWidth = between(1, 4);
+    ctx.beginPath(); ctx.moveTo(c, c); ctx.lineTo(c + Math.cos(a) * r, c + Math.sin(a) * r); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(12, 7, 4, 0.75)';
+  for (let i = 0; i < 60; i++) {
+    const a = between(0, Math.PI * 2), r = between(c * 0.35, c * 0.9);
+    ctx.fillRect(c + Math.cos(a) * r, c + Math.sin(a) * r, 2.5, 2.5);
+  }
+});
+const scorchGeo = new THREE.PlaneGeometry(0.22, 0.22);
+const scorchMat = new THREE.MeshBasicMaterial({
+  map: scorchTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4,
+});
+const MAX_SCORCHES = 120;
+const scorches = [];
+let nextScorch = 0;
+function addScorch(point, normal) {
+  // A fixed pool: the oldest mark is reused once it is full.
+  let mark = scorches[nextScorch];
+  if (!mark) scene.add(mark = scorches[nextScorch] = new THREE.Mesh(scorchGeo, scorchMat));
+  nextScorch = (nextScorch + 1) % MAX_SCORCHES;
+  mark.position.copy(point).addScaledVector(normal, 0.008);
+  mark.lookAt(point.clone().add(normal));
+  mark.rotateZ(Math.random() * Math.PI * 2);
+  mark.scale.setScalar(0.8 + Math.random() * 0.45);
+}
+
+// ---------------------------------------------------------------- tracers
+// Colours say who fired. Hostile fire should get its own, clearly different entry here.
+const TRACER_COLORS = {
+  // Streak radius = near + (distance from your eye + ahead) * grow. `length` is the longest streak.
+  player: { core: '#fff7dc', glow: '#ffb324', speed: 180, length: 7, near: 0.016, grow: 0.0018, ahead: 0 },
+  // Red, slower and shorter, so incoming fire can be seen coming without filling the screen as it
+  // arrives. `trail` fixes the width of the full-path line.
+  hostile: { core: '#ff5546', glow: '#ff0a24', speed: 75, length: 4.5, near: 0.005, grow: 0.0025, ahead: 1.5, trail: 0.014 },
+};
+// A cone along +Z from z=0 (thin tail) to z=1 (wide head), so it reads as travelling one way.
+const streakGeo = new THREE.CylinderGeometry(1, 0.12, 1, 8, 1, true).translate(0, 0.5, 0).rotateX(Math.PI / 2);
+const tipGeo = new THREE.SphereGeometry(1, 10, 8);
+const glowStyle = { transparent: true, depthWrite: false, fog: false, toneMapped: false };
+
+function makeTracer() {
+  // The core is painted normally so it stays visible against bright sky and sand; the halos add light.
+  const core = new THREE.MeshBasicMaterial({ ...glowStyle });
+  const halo = new THREE.MeshBasicMaterial({ ...glowStyle, blending: THREE.AdditiveBlending, opacity: 0.45 });
+  const trail = halo.clone();
+  const t = {
+    core, halo, trail,
+    streak: new THREE.Group(), tip: new THREE.Group(), path: new THREE.Mesh(streakGeo, trail),
+    from: new THREE.Vector3(), dir: new THREE.Vector3(),
+  };
+  t.streak.add(new THREE.Mesh(streakGeo, core), new THREE.Mesh(streakGeo, halo));
+  t.tip.add(new THREE.Mesh(tipGeo, core), new THREE.Mesh(tipGeo, halo));
+  scene.add(t.path, t.streak, t.tip);
+  return t;
+}
+const tracers = [];
+let nextTracer = 0;
+
+function spawnTracer(from, to, colors, thickness = 1) {
+  let t = tracers[nextTracer];
+  if (!t) t = tracers[nextTracer] = makeTracer();
+  nextTracer = (nextTracer + 1) % 80;
+  t.from.copy(from);
+  t.dist = from.distanceTo(to);
+  t.dir.subVectors(to, from).normalize();
+  t.length = Math.min(t.dist, colors.length);
+  t.shape = colors;
+  t.duration = Math.max(0.11, t.dist / colors.speed); // slow enough to see, even at close range
+  t.age = 0;
+  t.fresh = true;
+  t.active = true;
+  t.width = thickness;
+  t.core.color.set(colors.core);
+  t.halo.color.set(colors.glow);
+  t.trail.color.set(colors.glow);
+  for (const o of [t.streak, t.tip, t.path]) o.visible = true;
+  t.path.position.copy(from);
+  t.path.lookAt(to);
+  // Thicker further from the viewer, so perspective doesn't shrink a distant streak to nothing.
+  const wide = colors.trail ?? (0.012 + camera.position.distanceTo(to) * 0.0012) * thickness;
+  t.path.scale.set(wide, wide, t.dist);
+  placeTracer(t);
+}
+
+const tracerHead = new THREE.Vector3();
+function placeTracer(t) {
+  const head = t.length + (t.dist - t.length) * Math.min(1, t.age / t.duration);
+  tracerHead.copy(t.from).addScaledVector(t.dir, head);
+  const { near, grow, ahead } = t.shape;
+  const radius = (near + (camera.position.distanceTo(tracerHead) + ahead) * grow) * t.width;
+  t.streak.position.copy(t.from).addScaledVector(t.dir, head - t.length);
+  t.streak.lookAt(tracerHead.copy(t.from).addScaledVector(t.dir, t.dist + 1));
+  t.tip.position.copy(t.from).addScaledVector(t.dir, head);
+  // Child 0 is the solid core, child 1 the wider halo around it.
+  t.streak.children[0].scale.set(radius, radius, t.length);
+  t.streak.children[1].scale.set(radius * 2.8, radius * 2.8, t.length);
+  t.tip.children[0].scale.setScalar(radius * 1.15);
+  t.tip.children[1].scale.setScalar(radius * 3);
+  t.trail.opacity = 0.5 * Math.max(0, 1 - t.age / 0.14); // faint line of the whole shot
+}
+
+function updateTracers(dt) {
+  for (const t of tracers) {
+    if (!t.active) continue;
+    if (t.fresh) { t.fresh = false; continue; } // every tracer is drawn at least once where it started
+    t.age += dt;
+    if (t.age >= t.duration) {
+      t.active = false;
+      for (const o of [t.streak, t.tip, t.path]) o.visible = false;
+    } else {
+      placeTracer(t);
+    }
+  }
+}
+
+// The weapon is drawn with its own narrower lens. This finds the point in the world that
+// lands on the same pixel as the muzzle, so tracers leave the barrel you can see.
+function muzzleInWorld(out) {
+  if (gun.scoped) {
+    out.set(0, -0.12, -1); // no model through the scope: start just under the reticle
+  } else {
+    poseWeapon();
+    muzzleInView(views[gun.index], out);
+    const lens = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(viewCamera.fov / 2));
+    out.x *= lens;
+    out.y *= lens;
+  }
+  return out.applyQuaternion(camera.quaternion).add(camera.position);
+}
+
+// ---------------------------------------------------------------- shooting
+const raycaster = new THREE.Raycaster();
+const aim = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(), dir = new THREE.Vector3();
+const normal = new THREE.Vector3(), muzzle = new THREE.Vector3(), end = new THREE.Vector3(), toEnd = new THREE.Vector3();
+const instanceMatrix = new THREE.Matrix4();
+
+const spreadOf = w => (gun.scoped && w.scopedSpread !== undefined ? w.scopedSpread : w.spread);
+
+// Cast a ray from the camera for every pellet (or knife swing), then apply the damage per target.
+function trace(w) {
+  aim.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+  up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  const standing = [...targets, ...hostiles].filter(t => t.down <= 0);
+  for (const t of standing) t.group.updateMatrixWorld(true);
+  const hittable = worldMeshes.concat(...standing.map(t => t.meshes));
+  const dealt = new Map();
+  const cone = Math.tan(THREE.MathUtils.degToRad(spreadOf(w)));
+  if (!w.melee) muzzleInWorld(muzzle);
+
+  for (let i = 0; i < (w.pellets ?? 1); i++) {
+    const r = cone * Math.sqrt(Math.random()), a = Math.random() * Math.PI * 2;
+    dir.copy(aim).addScaledVector(right, r * Math.cos(a)).addScaledVector(up, r * Math.sin(a)).normalize();
+    raycaster.set(camera.position, dir);
+    raycaster.far = w.range;
+    const hit = raycaster.intersectObjects(hittable, false)[0];
+
+    if (!w.melee) {
+      if (hit) end.copy(hit.point);
+      else end.copy(camera.position).addScaledVector(dir, Math.min(w.range, 200));
+      // Skip the streak when pressed against something closer than the muzzle itself.
+      if (toEnd.subVectors(end, muzzle).dot(dir) > 0.2) {
+        spawnTracer(muzzle, end, TRACER_COLORS.player, w.pellets ? 0.65 : 1);
+      }
+    }
+
+    if (!hit) continue;
+    const target = hit.object.userData.target;
+    if (target) {
+      const tally = dealt.get(target) ?? { total: 0, head: 0 };
+      const amount = w.damage * boost.damage * (hit.object.userData.zone === 'head' ? HEADSHOT_MULTIPLIER : 1);
+      tally.total += amount;
+      if (hit.object.userData.zone === 'head') tally.head += amount;
+      dealt.set(target, tally);
+    } else if (!w.melee) {
+      normal.copy(hit.face.normal);
+      if (hit.object.isInstancedMesh) { // sandbags: apply the individual bag's rotation too
+        hit.object.getMatrixAt(hit.instanceId, instanceMatrix);
+        normal.transformDirection(instanceMatrix);
+      }
+      normal.transformDirection(hit.object.matrixWorld);
+      addScorch(hit.point, normal);
+    }
+  }
+
+  if (dealt.size) {
+    let killed = false, headHit = false;
+    for (const [target, tally] of dealt) {
+      // A shotgun blast counts as a headshot only if the head took at least half of it.
+      const headshot = tally.head >= tally.total / 2;
+      headHit ||= headshot;
+      if (!damageTarget(target, tally.total)) continue;
+      killed = true;
+      if (target.name) registerKill(target, w, headshot); // practice targets don't score
+    }
+    showHit(killed, headHit);
+  }
+}
+
+// A kick is a goal that decays, chased quickly by the visible value: a fast punch and a smooth return.
+function settle(spring, dt, ease) {
+  spring.goal *= Math.exp(-ease * dt);
+  spring.value += (spring.goal - spring.value) * (1 - Math.exp(-40 * dt));
+  if (Math.abs(spring.goal) < 1e-5 && Math.abs(spring.value) < 1e-5) spring.goal = spring.value = 0;
+}
+
+function kickback(w) {
+  const boost = 1 + gun.heat * HEAT_BONUS;
+  if (w.auto) gun.heat = Math.min(1, gun.heat + HEAT_PER_SHOT);
+  // The visible value peaks at about 60% of the goal, hence the factors.
+  recoil.goal += THREE.MathUtils.degToRad(w.climb) * boost * (gun.scoped ? 0.45 : 1) * 1.6;
+  gun.push.goal += boost * 1.75;
+  gun.flash = FLASH_TIME;
+  gun.flashNew = true;
+  gun.sinceShot = 0;
+  flash.material.rotation = Math.random() * Math.PI * 2;
+  flash.scale.setScalar(w.flash * (0.85 + Math.random() * 0.3) * (1 + gun.heat * 0.25));
+}
+
+function updateRecoil(dt) {
+  const firing = current().burst; // trigger held on an automatic
+  const steps = Math.ceil(dt * 240);
+  for (let i = 0; i < steps; i++) {
+    const h = dt / steps;
+    settle(recoil, h, 10);
+    settle(gun.push, h, 14);
+    if (!firing) gun.heat *= Math.exp(-6 * h);
+  }
+  aimCamera();
+}
+
+function attack(w) {
+  if (w.melee) {
+    gun.swing = 1;
+    trace(w);
+  } else {
+    w.ammo--;
+    trace(w);     // the bullet leaves along the current view...
+    kickback(w);  // ...and only then does the shot kick it
+    if (w.ammo === 0) startReload();
+  }
+  renderAmmo();
+}
+
+function startReload() {
+  const w = current();
+  if (w.melee || gun.reloading > 0 || w.ammo >= w.clip || w.spare <= 0) return;
+  gun.reloading = reloadTime(w);
+  gun.scoped = false;
+  renderAmmo();
+}
+
+// Runs only when the timer has run out: this is the one place ammo leaves the reserve.
+function finishReload() {
+  const w = current();
+  const loaded = Math.min(w.clip - w.ammo, w.spare);
+  w.ammo += loaded;
+  w.spare -= loaded;
+  gun.reloading = 0;
+  renderAmmo();
+}
+
+function equip(index) {
+  if (index === gun.index) return;
+  current().burst = false;
+  gun.index = index;
+  Object.assign(gun, { drawing: DRAW_TIME, reloading: 0, buffered: 0, scoped: false, heat: 0, flash: 0, swing: 0, sinceShot: 99 });
+  gun.push.goal = gun.push.value = 0; // the camera is left to settle on its own
+  if (current().ammo === 0) startReload();
+  renderAmmo();
+  renderSlots();
+}
+const cycleWeapon = step => equip((gun.index + step + arsenal.length) % arsenal.length);
+
+// Fire now if the weapon is wanted and ready. Called by the click itself and again every frame.
+function tryFire() {
+  const w = current();
+  const wants = w.auto ? gun.trigger || gun.buffered > 0 : gun.buffered > 0;
+  const able = gun.drawing === 0 && gun.reloading <= 0 && (w.melee || w.ammo > 0);
+  if (!wants || !able) {
+    w.burst = false;
+  } else if (w.cooldown <= 1e-9) {
+    gun.buffered = 0;
+    w.cooldown += w.interval;
+    w.burst = !!w.auto;
+    attack(w);
+    return true;
+  }
+  return false;
+}
+
+function updateWeapons(dt) {
+  const w = current();
+  // Every weapon keeps cooling down, so switching away can't skip a bolt or pump.
+  for (const other of arsenal) {
+    // The frame that follows a click-fired shot covers time from before the click, so don't count it.
+    if (other.clicked) { other.clicked = false; continue; }
+    other.cooldown -= dt;
+    // Only an unbroken burst keeps the leftover time, which holds the fire rate steady at any frame rate.
+    if (!other.burst) other.cooldown = Math.max(0, other.cooldown);
+  }
+  gun.drawing = Math.max(0, gun.drawing - dt);
+  gun.sinceShot += dt;
+
+  if (gun.reloading > 0 && (gun.reloading -= dt) <= 0) finishReload();
+
+  tryFire();
+  gun.buffered = Math.max(0, gun.buffered - dt); // a slightly early click still counts
+
+  if (w.ammo === 0) startReload(); // safety net; the knife's ammo is null, never 0
+
+  for (const t of targets) {
+    if (t.down > 0 && (t.down -= dt) <= 0) {
+      t.health = 100;
+      t.collider.top = 1.82;
+    }
+    const lean = t.down > 0 ? -Math.PI / 2 : 0;
+    t.pivot.rotation.x += (lean - t.pivot.rotation.x) * (1 - Math.exp(-14 * dt));
+  }
+
+  // Scope zoom.
+  const fov = gun.scoped ? w.scopeFov : BASE_FOV;
+  if (camera.fov !== fov) {
+    camera.fov = Math.abs(fov - camera.fov) < 0.1 ? fov : camera.fov + (fov - camera.fov) * (1 - Math.exp(-20 * dt));
+    camera.updateProjectionMatrix();
+  }
+
+  updateRecoil(dt);
+  // A new flash is always drawn at least once, however long the frame is.
+  if (gun.flashNew) gun.flashNew = false;
+  else gun.flash = Math.max(0, gun.flash - dt);
+  gun.swing = Math.max(0, gun.swing - dt / 0.3);
+}
+
+// Where the barrel tip is, in the weapon scene.
+function muzzleInView(v, out) {
+  v.group.updateMatrixWorld(true);
+  return v.marker ? v.marker.getWorldPosition(out) : v.group.localToWorld(out.set(...v.muzzle));
+}
+
+// Pose the visible model from the weapon state.
+function poseWeapon() {
+  const w = current();
+  views.forEach((v, i) => { v.group.visible = i === gun.index && !gun.scoped; });
+  const v = views[gun.index];
+  const draw = gun.drawing / DRAW_TIME;
+  const reload = gun.reloading > 0 ? Math.sin(Math.PI * (1 - gun.reloading / reloadTime(w))) : 0;
+  const swing = Math.sin(Math.PI * gun.swing);
+  const push = gun.push.value;
+  if (v.animate) {
+    v.animate(...v.choose({
+      reload: gun.reloading > 0 ? 1 - gun.reloading / reloadTime(w) : null,
+      draw: gun.drawing > 0 ? 1 - draw : null,
+      shot: gun.sinceShot,
+      clock: performance.now() / 1000,
+      empty: w.ammo === 0,
+    }));
+    // Only the recoil is added on top; the model is already placed relative to the eye.
+    v.group.position.set(0, push * w.push * 0.1, push * w.push);
+    v.group.rotation.set(push * w.tilt * 0.25, 0, 0);
+  } else v.group.position.set(
+    0.19 - swing * 0.2,
+    -0.18 - draw * 0.35 - reload * 0.12 + swing * 0.05 + push * (w.push ?? 0) * 0.15,
+    -0.55 + push * (w.push ?? 0) - swing * 0.22);
+  if (!v.animate) v.group.rotation.set(push * (w.tilt ?? 0) - reload * 0.5 - draw * 0.6, 0.12 + swing * 0.7, reload * 0.5 + swing * 0.5);
+
+  if (v.cycle) {
+    // Pump and bolt work during the pause after a shot; the pistol slide snaps with the recoil.
+    let t = Math.min(1, gun.push.value * 1.8);
+    if (w.id !== 'pistol') {
+      const done = 1 - w.cooldown / w.interval; // 0 just fired, 1 ready
+      t = w.cooldown > 0 && done > 0.2 && done < 0.85 ? Math.sin(Math.PI * (done - 0.2) / 0.65) : 0;
+    }
+    v.cycle.position.z = v.home + t * v.travel;
+  }
+
+  flash.visible = gun.flash > 0 && !gun.scoped && !!v.muzzle;
+  if (flash.visible) muzzleInView(v, flash.position);
+}
+
+// ---------------------------------------------------------------- weapon input
+document.addEventListener('mousedown', e => {
+  if (!isLocked()) return; // the click that captures the cursor does not fire
+  if (e.button === 0) {
+    gun.trigger = true;
+    gun.buffered = 0.12;
+    if (tryFire()) current().clicked = true;
+  } else if (e.button === 2 && current().scopeFov && gun.drawing === 0 && gun.reloading <= 0) {
+    gun.scoped = !gun.scoped;
+  }
+});
+document.addEventListener('mouseup', e => { if (e.button === 0) gun.trigger = false; });
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+  if (!isLocked() || e.repeat) return;
+  const slot = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
+  if (slot) equip(slot[1] - 1);
+  else if (e.code === 'KeyR') startReload();
+});
+let wheelTravel = 0, wheelReady = 0;
+document.addEventListener('wheel', e => {
+  if (!isLocked() || e.timeStamp < wheelReady) return;
+  wheelTravel += e.deltaY || e.deltaX; // Shift turns vertical scrolling sideways
+  if (Math.abs(wheelTravel) < 40) return;
+  cycleWeapon(Math.sign(wheelTravel));
+  wheelTravel = 0;
+  wheelReady = e.timeStamp + 160; // one flick of a trackpad moves one slot
+}, { passive: true });
+function releaseTrigger() { gun.trigger = false; gun.buffered = 0; }
+window.addEventListener('blur', releaseTrigger);
+document.addEventListener('pointerlockchange', () => { if (!isLocked()) releaseTrigger(); });
+
+// ---------------------------------------------------------------- weapon HUD
+const $ = id => document.getElementById(id);
+const ICONS = {
+  pistol: '<path d="M14 6h34v9H33l-4 3-3 12H16l3-13-5-2z"/>',
+  rifle: '<path d="M2 12l13-2h25V8h8v3h14v3H46v4h-6l5 11h-8l-6-11h-5l-3 8h-6l2-8-4-1-13 5z"/>',
+  shotgun: '<path d="M2 18l15-8h18v-1h27v4H36v1h20v3H36v3H23l-4 1-15 8z"/>',
+  sniper: '<path d="M2 15l14-2h8v-2h-3V5h4v2h13V5h5v7h19v3H43v3H30l-2 7h-6l1-7-5 1-15 6z"/>',
+  knife: '<path d="M8 14h16v-3h3v3l24-1 9 1-9 6H27v3h-3v-3H8z"/>',
+};
+$('slots').innerHTML = arsenal.map((w, i) =>
+  `<div class="slot"><b>${i + 1}</b><svg viewBox="0 0 64 32">${ICONS[w.id]}</svg><span>${w.id}</span></div>`).join('');
+const slotEls = [...$('slots').children];
+
+function renderSlots() {
+  slotEls.forEach((el, i) => el.classList.toggle('on', i === gun.index));
+}
+function renderAmmo() {
+  const w = current();
+  $('weapon-name').textContent = w.name;
+  $('clip').textContent = w.melee ? '—' : w.ammo;
+  $('reserve').textContent = w.melee ? '' : ` / ${w.spare}`;
+  $('status').textContent = w.melee ? 'No ammo needed'
+    : gun.reloading > 0 ? 'Reloading…'
+    : w.ammo === 0 && w.spare === 0 ? 'Out of ammo'
+    : 'R to reload';
+  slotEls.forEach((el, i) => el.classList.toggle('empty', arsenal[i].ammo === 0 && arsenal[i].spare === 0));
+}
+let hitTimer = 0;
+function showHit(killed, head) {
+  const marker = $('hitmarker');
+  marker.classList.toggle('kill', killed);
+  marker.classList.toggle('head', head);
+  marker.classList.add('show');
+  clearTimeout(hitTimer);
+  hitTimer = setTimeout(() => marker.classList.remove('show'), killed ? 260 : 120);
+}
+// Drawn from the reload timer itself, so the bar can't disagree with it.
+function renderReload() {
+  const active = gun.reloading > 0;
+  $('ammo').classList.toggle('reloading', active);
+  const done = active ? 1 - gun.reloading / reloadTime(current()) : 0;
+  $('reload-bar').firstElementChild.style.transform = `scaleX(${done.toFixed(4)})`;
+}
+// The crosshair opens to match the bullet cone on screen.
+function renderCrosshair() {
+  const w = current();
+  const cone = Math.tan(THREE.MathUtils.degToRad(w.spread)) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const gap = 4 + cone * window.innerHeight / 2 + gun.push.value * 7;
+  $('crosshair').style.setProperty('--gap', `${gap.toFixed(1)}px`);
+  $('crosshair').classList.toggle('dot', !!w.melee);
+  document.body.classList.toggle('scoped', gun.scoped);
+}
+renderSlots();
+renderAmmo();
+
+// ---------------------------------------------------------------- hostile gunfire
+const FIRE = {
+  reaction: [0.6, 1.0],   // seconds from spotting the player to the first shot
+  interval: [0.9, 1.7],   // seconds between shots
+  damage: 7,
+  nearChance: 0.75,       // hit chance at 4 m or closer...
+  farChance: 0.15,        // ...falling to this at 30 m
+  sprinting: 0.5,         // multipliers on the hit chance
+  crouched: 0.65,
+  grace: 1.5,             // quiet moment after deploying
+};
+const pick = ([low, high]) => low + Math.random() * (high - low);
+
+function hitChance(dist) {
+  let chance = THREE.MathUtils.mapLinear(THREE.MathUtils.clamp(dist, 4, 30), 4, 30, FIRE.nearChance, FIRE.farChance);
+  if (player.sprinting) chance *= FIRE.sprinting;
+  if (player.crouching) chance *= FIRE.crouched;
+  return chance;
+}
+
+// The first piece of the world along a ray, or null. Used for where a hostile's bullet stops.
+function firstSurface(origin, direction, far) {
+  sightRay.set(origin, direction);
+  sightRay.far = far;
+  const hits = [];
+  for (const { mesh, box } of sightBlockers) {
+    if (box.distanceToPoint(origin) <= far && sightRay.ray.intersectsBox(box)) mesh.raycast(sightRay, hits);
+  }
+  let best = null;
+  for (const hit of hits) {
+    if (!best || hit.distance < best.distance) {
+      best = { distance: hit.distance, point: hit.point, normal: hit.face.normal.clone().transformDirection(hit.object.matrixWorld) };
+    }
+  }
+  const toGround = direction.y < 0 ? -origin.y / direction.y : Infinity;
+  if (toGround <= far && (!best || toGround < best.distance)) {
+    best = { distance: toGround, point: origin.clone().addScaledVector(direction, toGround), normal: new THREE.Vector3(0, 1, 0) };
+  }
+  return best;
+}
+
+for (const h of hostiles) {
+  h.flash = new THREE.Sprite(flash.material.clone()); // the same burst as the player's weapons
+  h.flash.material.depthTest = true;                  // but walls can hide this one
+  h.flash.visible = false;
+  h.flashTime = 0;
+  scene.add(h.flash);
+}
+
+const gunTip = new THREE.Vector3(), chest = new THREE.Vector3(), aimAt = new THREE.Vector3();
+const shotDir = new THREE.Vector3(), sideways = new THREE.Vector3(), behindGun = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+const muzzleOf = (h, out) => h.rifle.localToWorld(out.set(0, 0.02, 0.62));
+
+// One shot at the player. Returns false if the hostile couldn't take it.
+function fireAtPlayer(h) {
+  h.group.updateMatrixWorld(true);
+  muzzleOf(h, gunTip);
+  // Don't fire if the barrel is poking through a wall: the shot would start on the far side.
+  behindGun.set(h.group.position.x, gunTip.y, h.group.position.z);
+  shotDir.subVectors(gunTip, behindGun);
+  const barrel = shotDir.length();
+  if (firstSurface(behindGun, shotDir.divideScalar(barrel), barrel)) return false;
+
+  chest.copy(camera.position);
+  chest.y -= 0.55;
+  const dist = gunTip.distanceTo(chest);
+  const range = Math.hypot(player.x - h.group.position.x, player.z - h.group.position.z);
+  let hit = Math.random() < Math.min(0.9, hitChance(range) * h.accuracy);
+  aimAt.copy(chest);
+  if (!hit) { // send it visibly past one side
+    sideways.subVectors(chest, gunTip).cross(UP).normalize();
+    aimAt.addScaledVector(sideways, (0.7 + Math.random() * 0.8) * (Math.random() < 0.5 ? -1 : 1));
+    aimAt.y += Math.random() * 0.7 - 0.2;
+  }
+  shotDir.subVectors(aimAt, gunTip).normalize();
+
+  // Cover between the gun and the player stops the bullet, whatever the dice said.
+  const reach = hit ? dist : 60;
+  const surface = firstSurface(gunTip, shotDir, reach);
+  const end = new THREE.Vector3();
+  if (surface) {
+    hit = false;
+    end.copy(surface.point);
+    addScorch(surface.point, surface.normal);
+  } else {
+    end.copy(gunTip).addScaledVector(shotDir, hit ? dist - 0.5 : reach); // a hit stops just short of the lens
+  }
+  spawnTracer(gunTip, end, TRACER_COLORS.hostile, 1.5);
+
+  h.flashTime = FLASH_TIME * 1.4;
+  h.flashNew = true;
+  h.flash.material.rotation = Math.random() * Math.PI * 2;
+  h.flash.scale.setScalar((0.35 + dist * 0.014) * (0.85 + Math.random() * 0.3));
+  if (hit) damagePlayer(FIRE.damage);
+  return true;
+}
+
+// Called for every hostile each frame, after it has been posed.
+function updateFire(h, dt) {
+  h.fireTimer -= dt;
+  const ready = h.state === 'attack' && h.seesPlayer && h.point > 0.85; // only with the rifle up and on target
+  if (ready && grace <= 0 && h.fireTimer <= 0 && !isDead()) {
+    h.fireTimer = fireAtPlayer(h) ? pick(FIRE.interval) / h.fireRate : 0.2;
+  }
+}
+
+function updateHostileFlash(h, dt) {
+  if (h.flashNew) h.flashNew = false; // always drawn at least once
+  else h.flashTime = Math.max(0, h.flashTime - dt);
+  h.flash.visible = h.flashTime > 0 && h.down <= 0;
+  if (h.flash.visible) {
+    h.group.updateMatrixWorld(true);
+    muzzleOf(h, h.flash.position);
+  }
+}
+
+// ---------------------------------------------------------------- player health
+const MAX_HEALTH = 100;
+let health = MAX_HEALTH, maxHealth = MAX_HEALTH, armor = 0, grace = FIRE.grace, hurtTimer = 0;
+const isDead = () => health <= 0;
+
+function renderHealth() {
+  const el = document.querySelector('#health .num');
+  el.textContent = health;
+  el.parentElement.classList.toggle('low', health <= maxHealth * 0.3);
+  document.getElementById('armor').textContent = armor ? `Armor ${armor}` : '';
+}
+
+function damagePlayer(amount) {
+  if (isDead()) return;
+  const absorbed = Math.min(armor, amount); // armor goes first
+  armor -= absorbed;
+  health = Math.max(0, health - (amount - absorbed));
+  renderHealth();
+  const hurt = document.getElementById('hurt');
+  hurt.classList.add('show');
+  clearTimeout(hurtTimer);
+  hurtTimer = setTimeout(() => hurt.classList.remove('show'), 90);
+  if (isDead()) {
+    releaseKeys();
+    releaseTrigger();
+    gun.scoped = false;
+    document.exitPointerLock(); // brings up the menu
+  }
+}
+
+// Everything back to how it was at the start.
+function redeploy() {
+  resetPerks();
+  health = maxHealth;
+  grace = FIRE.grace;
+  renderHealth();
+  Object.assign(player, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, eye: MOVE.standEye, stepOffset: 0, grounded: true });
+  yaw = pitch = recoil.goal = recoil.value = 0;
+  aimCamera();
+  camera.position.set(0, MOVE.standEye, 0);
+  for (const w of arsenal) Object.assign(w, { ammo: w.clip, spare: w.reserve, cooldown: 0, burst: false });
+  Object.assign(gun, { index: 0, drawing: DRAW_TIME, reloading: 0, buffered: 0, scoped: false, heat: 0, flash: 0, swing: 0, sinceShot: 99 });
+  gun.push.goal = gun.push.value = 0;
+  resetWaves();
+  score = 0;
+  renderScore();
+  $('killfeed').replaceChildren();
+  for (const t of targets) { t.health = 100; t.down = 0; t.collider.top = 1.82; t.pivot.rotation.x = 0; }
+  for (const t of tracers) { t.active = false; t.streak.visible = t.tip.visible = t.path.visible = false; }
+  renderAmmo();
+  renderSlots();
+}
+document.addEventListener('pointerlockchange', () => { if (isLocked() && isDead()) redeploy(); });
+
+// ---------------------------------------------------------------- score and kill feed
+const SCORE = { kill: 100, headshot: 250 };
+const FEED_SECONDS = 4;
+let score = 0;
+
+function renderScore() {
+  document.querySelector('#score .num').textContent = String(score).padStart(6, '0');
+}
+
+function feedLine(className, parts) {
+  const line = document.createElement('div');
+  line.className = `feed-line ${className}`;
+  for (const [style, text] of parts) {
+    const span = document.createElement('span');
+    span.className = style;
+    span.textContent = text;
+    line.append(span);
+  }
+  const feed = $('killfeed');
+  feed.prepend(line); // newest on top
+  while (feed.children.length > 5) feed.lastChild.remove();
+  setTimeout(() => line.remove(), FEED_SECONDS * 1000);
+}
+
+function registerKill(hostile, weapon, headshot) {
+  const points = headshot ? SCORE.headshot : SCORE.kill;
+  score += points;
+  renderScore();
+  // Fall away from whoever fired.
+  const dx = player.x - hostile.group.position.x, dz = player.z - hostile.group.position.z;
+  hostile.fallSign = dx * Math.sin(hostile.facing) + dz * Math.cos(hostile.facing) >= 0 ? -1 : 1;
+  feedLine(headshot ? 'headshot' : '', [
+    ['victim', hostile.name],
+    ['weapon', weapon.name],
+    ...(headshot ? [['tag', 'Headshot']] : []),
+    ['points', `+${points}`],
+  ]);
+  renderWave();
+}
+
+// ---------------------------------------------------------------- waves
+const WAVE = {
+  maxAlive: MAX_ALIVE,    // hostiles on their feet at once; the rest of the wave waits its turn
+  first: 4, extra: 2,     // wave 1 sends 4, and every wave after sends 2 more
+  firstSpawn: 2.0,        // seconds from the banner to the first arrival
+  delay: 3.0, delayStep: 0.25, minDelay: 0.8, // seconds between arrivals
+  breather: 2.6,          // seconds from the last kill to the upgrade screen (the body finishes sinking)
+  banner: 3,
+  keepAway: 10,           // never spawn closer to the player than this
+};
+// Around the edges of the compound.
+const SPAWNS = [[-6, -25.5], [24, -21], [25.5, -1], [10, 25.5], [-11, 25.5], [-25.5, 8]];
+
+// Everything that changes with the wave number. Each grows a little per wave, up to a ceiling.
+function waveStats(n) {
+  const up = (perWave, ceiling) => Math.min(ceiling, 1 + perWave * (n - 1));
+  return {
+    count: WAVE.first + WAVE.extra * (n - 1),
+    delay: Math.max(WAVE.minDelay, WAVE.delay - WAVE.delayStep * (n - 1)),
+    health: Math.round(HOSTILE.health * up(0.07, 2)),
+    accuracy: up(0.04, 1.4),
+    fireRate: up(0.05, 1.6),
+    speed: up(0.03, 1.35),
+  };
+}
+
+const wave = { choosing: false, number: 0, queued: 0, spawnIn: 0, breather: 0, bannerTime: 0, stats: null, lastSpawn: -1 };
+const aliveCount = () => hostiles.filter(h => h.down <= 0).length;
+
+function renderWave() {
+  document.querySelector('#wave .num').textContent = String(Math.max(1, wave.number)).padStart(2, '0');
+  const left = wave.queued + aliveCount();
+  $('remaining').textContent = left ? `${left} hostile${left === 1 ? '' : 's'} left` : wave.number ? 'Clear' : '';
+}
+
+function startWave(n) {
+  wave.number = n;
+  wave.stats = waveStats(n);
+  wave.queued = wave.stats.count;
+  wave.spawnIn = WAVE.firstSpawn;
+  wave.bannerTime = WAVE.banner;
+  $('banner').textContent = `Wave ${n} — Hostiles Incoming`;
+  $('banner').classList.add('show');
+  renderWave();
+}
+
+// A spawn point that is free and away from the player, out of their sight when possible.
+function chooseSpawn() {
+  const open = SPAWNS.map((spot, i) => ({ i, x: spot[0], z: spot[1] }))
+    .filter(s => Math.hypot(s.x - player.x, s.z - player.z) >= WAVE.keepAway && spotIsClear(s.x, s.z));
+  const hidden = open.filter(s => !canSeePlayer({ group: { position: s } }));
+  let pool = hidden.length ? hidden : open;
+  if (pool.length > 1) pool = pool.filter(s => s.i !== wave.lastSpawn); // not the same door twice running
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+// Put one hostile of the current wave on the field. False if there is no room right now.
+function spawnHostile() {
+  const idle = hostiles.filter(h => h.gone); // bodies still sinking aren't reused yet
+  if (aliveCount() >= WAVE.maxAlive || !idle.length) return false;
+  const spot = chooseSpawn();
+  if (!spot) return false;
+  const h = idle[Math.floor(Math.random() * idle.length)];
+  h.home.set(spot.x, spot.z);
+  h.homeFacing = Math.atan2(-spot.x, -spot.z);
+  resetHostile(h, wave.stats);
+  sendHunting(h);
+  wave.lastSpawn = spot.i;
+  return true;
+}
+
+function updateWaves(dt) {
+  if (wave.choosing) return;
+  if (wave.bannerTime > 0 && (wave.bannerTime -= dt) <= 0) $('banner').classList.remove('show');
+  if (!wave.queued && !aliveCount()) {
+    // Nothing left of this wave (or the game has just begun).
+    if (wave.number && wave.breather <= 0) {
+      wave.breather = WAVE.breather;
+      feedLine('clear', [['tag', `Wave ${wave.number} cleared`]]);
+      renderWave();
+    } else if (!wave.number) {
+      startWave(1);
+    } else if ((wave.breather -= dt) <= 0) {
+      wave.breather = 0;
+      openPerks(); // the next wave starts once a card is picked
+    }
+    return;
+  }
+  if (wave.queued && (wave.spawnIn -= dt) <= 0 && spawnHostile()) {
+    wave.queued--;
+    wave.spawnIn = wave.stats.delay;
+    renderWave();
+  }
+}
+
+function resetWaves() {
+  closePerks();
+  hostiles.forEach(retireHostile);
+  Object.assign(wave, { number: 0, queued: 0, spawnIn: 0, breather: 0, bannerTime: 0, stats: null, lastSpawn: -1 });
+  $('banner').classList.remove('show');
+  renderWave();
+}
+
+// ---------------------------------------------------------------- perks
+// Offered between waves. Each lasts for the rest of the run; dying clears them all.
+const MAX_ARMOR = 150;
+const BOUNTY = 1500;
+const owned = {};                  // perk id -> times taken this run
+const percent = n => `${Math.round(n * 100)}%`;
+
+function refillAmmo() {
+  for (const w of arsenal) Object.assign(w, { ammo: w.clip, spare: w.reserve });
+}
+const ammoMissing = () => arsenal.some(w => !w.melee && w.spare < w.reserve);
+
+// `max` limits how often a perk can be taken; `when` hides it while it would do nothing.
+const PERKS = [
+  { id: 'health', name: 'Hardened', max: 6,
+    text: () => `Max health ${maxHealth} → ${maxHealth + 25}, and a full heal`,
+    apply: () => { maxHealth += 25; health = maxHealth; } },
+  { id: 'speed', name: 'Fleet Foot', max: 3,
+    text: () => `Movement speed ${percent(boost.speed)} → ${percent(boost.speed + 0.1)}`,
+    apply: () => { boost.speed += 0.1; } },
+  { id: 'reload', name: 'Quick Hands', max: 4,
+    text: () => 'Every weapon reloads 20% faster',
+    apply: () => { boost.reload *= 0.8; } },
+  { id: 'ammo', name: 'Deep Pockets', max: 4,
+    text: () => 'Bigger magazines (+25%) and reserves (+50%), all filled',
+    apply: () => {
+      const taken = (owned.ammo ?? 0) + 1;
+      arsenal.forEach((w, i) => {
+        if (w.melee) return;
+        w.clip = Math.round(WEAPONS[i].clip * (1 + 0.25 * taken));
+        w.reserve = Math.round(WEAPONS[i].reserve * (1 + 0.5 * taken));
+      });
+      refillAmmo();
+    } },
+  { id: 'armor', name: 'Body Armor', when: () => armor < MAX_ARMOR,
+    text: () => `Armor ${armor} → ${Math.min(MAX_ARMOR, armor + 50)}. Takes hits before your health does`,
+    apply: () => { armor = Math.min(MAX_ARMOR, armor + 50); } },
+  { id: 'damage', name: 'Hollow Points', max: 4,
+    text: () => `All weapon damage ${percent(boost.damage)} → ${percent(boost.damage + 0.15)}`,
+    apply: () => { boost.damage += 0.15; } },
+  { id: 'resupply', name: 'Resupply', when: () => ammoMissing() || health < maxHealth,
+    text: () => 'Refill all ammo and recover 40 health',
+    apply: () => { refillAmmo(); health = Math.min(maxHealth, health + 40); } },
+  { id: 'bounty', name: 'Bounty',
+    text: () => `+${BOUNTY} score, right now`,
+    apply: () => { score += BOUNTY; } },
+];
+
+// Three different perks at random from those still worth offering.
+function drawPerks() {
+  const pool = PERKS.filter(p => (owned[p.id] ?? 0) < (p.max ?? Infinity) && (p.when?.() ?? true));
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, 3);
+}
+
+let offered = [], armedAt = 0;
+const ARM_DELAY = 600; // ms, so a shot still being fired can't pick a card by accident
+
+function openPerks() {
+  wave.choosing = true;
+  offered = drawPerks();
+  armedAt = performance.now() + ARM_DELAY;
+  releaseKeys();
+  releaseTrigger();
+  gun.scoped = false;
+  $('perks-title').textContent = `Wave ${wave.number} cleared`;
+  $('cards').replaceChildren(...offered.map((perk, i) => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'card';
+    const parts = [['b', String(i + 1)], ['strong', perk.name], ['span', perk.text()]];
+    if (owned[perk.id]) parts.push(['em', `Taken ×${owned[perk.id]}`]);
+    for (const [tag, text] of parts) card.appendChild(document.createElement(tag)).textContent = text;
+    card.addEventListener('click', () => choosePerk(i));
+    return card;
+  }));
+  document.body.classList.add('choosing');
+  document.exitPointerLock(); // frees the cursor to click a card
+}
+
+function closePerks() {
+  wave.choosing = false;
+  document.body.classList.remove('choosing');
+  $('cards').replaceChildren();
+}
+
+function choosePerk(i) {
+  const perk = offered[i];
+  if (!wave.choosing || !perk || performance.now() < armedAt) return;
+  perk.apply();
+  owned[perk.id] = (owned[perk.id] ?? 0) + 1;
+  closePerks();
+  if (gun.reloading > 0) gun.reloading = Math.min(gun.reloading, reloadTime(current()));
+  renderHealth();
+  renderAmmo();
+  renderSlots();
+  renderScore();
+  startWave(wave.number + 1);
+  lockPointer(); // the click or key press that chose is what allows this
+}
+
+document.addEventListener('keydown', e => {
+  const key = /^(?:Digit|Numpad)([1-3])$/.exec(e.code);
+  if (wave.choosing && key && !e.repeat) choosePerk(key[1] - 1);
+});
+
+function resetPerks() {
+  for (const id of Object.keys(owned)) delete owned[id];
+  Object.assign(boost, { speed: 1, reload: 1, damage: 1 });
+  maxHealth = MAX_HEALTH;
+  armor = 0;
+  arsenal.forEach((w, i) => { w.clip = WEAPONS[i].clip; w.reserve = WEAPONS[i].reserve; });
+}
+
+// ---------------------------------------------------------------- downloaded models
+// Loaded from the models/ folder after the game is already playable. Anything that fails to
+// load simply keeps its code-built stand-in. Authors and licences are listed in CREDITS.md.
+const DIR = 'models/';
+const textureLoader = new THREE.TextureLoader();
+function texture(path, { colour = false } = {}) {
+  const tex = textureLoader.load(DIR + path);
+  if (colour) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; // the soldier's UVs sit one tile over
+  return tex;
+}
+
+// Soft studio reflections, so metal on the held weapons doesn't render black.
+viewScene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+viewScene.environmentIntensity = 0.5;
+
+function findNode(root, test) {
+  let found = null;
+  root.traverse(o => { if (!found && test(o)) found = o; });
+  return found;
+}
+
+// The average of the vertices furthest forward (+Z) on a mesh: the tip of its barrel.
+function barrelTip(mesh) {
+  const count = mesh.geometry.attributes.position.count, v = new THREE.Vector3();
+  const points = Array.from({ length: count }, (_, i) => mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).clone());
+  const front = points.reduce((max, p) => Math.max(max, p.z), -Infinity);
+  const tip = points.filter(p => p.z > front - 0.012);
+  return tip.reduce((sum, p) => sum.add(p), new THREE.Vector3()).divideScalar(tip.length);
+}
+
+// An animated arms-and-weapon pack. `eye` is where the player's eye sits in the model's space.
+// `choose` picks the clip and time from the game's own timers, so animation can't drift from them.
+function installRig(index, gltf, { eye, scale, bone, tipOf, choose }) {
+  const view = views[index];
+  const rig = gltf.scene;
+  const mixer = new THREE.AnimationMixer(rig);
+  const actions = Object.fromEntries(gltf.animations.map(clip => [clip.name, mixer.clipAction(clip)]));
+  let playing = null;
+  const scrub = (name, time) => {
+    if (name !== playing) {
+      mixer.stopAllAction();
+      actions[name].play();
+      playing = name;
+    }
+    actions[name].time = Math.min(time, actions[name].getClip().duration - 0.001);
+    mixer.update(0);
+  };
+  scrub(...choose({ reload: null, draw: null, shot: 99, clock: 0, empty: false }));
+  rig.updateMatrixWorld(true);
+
+  // Pin a marker to the barrel tip so the muzzle flash and tracers follow the animation.
+  const joint = findNode(rig, o => o.name.startsWith(bone));
+  const marker = new THREE.Object3D();
+  marker.position.copy(joint.worldToLocal(barrelTip(findNode(rig, tipOf))));
+  joint.add(marker);
+
+  rig.traverse(o => {
+    if (o.isMesh) o.frustumCulled = false; // skinned bounds don't follow the pose
+  });
+  rig.scale.setScalar(scale);
+  rig.rotation.y = Math.PI; // the packs face +Z, the camera faces -Z
+  rig.position.set(eye[0] * scale, -eye[1] * scale, eye[2] * scale);
+  for (const child of view.group.children) child.visible = false; // retire the box version
+  view.group.add(rig);
+  view.group.scale.setScalar(1);
+  view.marker = marker;
+  view.cycle = null;
+  view.animate = scrub;
+  view.choose = choose;
+}
+
+async function loadPistol(gltfLoader) {
+  const gltf = await gltfLoader.loadAsync(DIR + 'fps_character_animation_pack_pistol.glb');
+  const clip = name => `RIG_UE5_Comando_${name}`;
+  installRig(0, gltf, {
+    eye: [0, 4.55, 0.1], scale: 0.28, bone: 'DEF-Weapon',
+    tipOf: o => o.isSkinnedMesh && o.material.name === 'HIpistol',
+    choose: ({ reload, draw, shot, clock }) =>
+      reload !== null ? [clip('Reload'), reload * 2.7]
+      : draw !== null ? [clip('Equip'), draw * 0.9]
+      : shot < 0.4 ? [clip('Fire'), shot]
+      : [clip('Idle'), clock % 2.45],
+  });
+}
+
+// The M4 file uses a retired material format; carry its colour textures over by hand.
+async function convertSpecGloss(gltf) {
+  const jobs = [];
+  gltf.scene.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    const id = gltf.parser.associations.get(mesh.material)?.materials;
+    const old = gltf.parser.json.materials[id]?.extensions?.KHR_materials_pbrSpecularGlossiness;
+    if (!old?.diffuseTexture) return;
+    jobs.push(gltf.parser.getDependency('texture', old.diffuseTexture.index).then(map => {
+      map.colorSpace = THREE.SRGBColorSpace;
+      Object.assign(mesh.material, { map, roughness: 0.6, metalness: 0.25, needsUpdate: true });
+    }));
+  });
+  await Promise.all(jobs);
+}
+
+async function loadRifle(gltfLoader) {
+  const gltf = await gltfLoader.loadAsync(DIR + 'm4_-_fps_weapon_animations_pack_v.1.glb');
+  await convertSpecGloss(gltf);
+  armHostiles(gltf.scene); // borrow the gun before the pack is posed for the player
+  installRig(1, gltf, {
+    eye: [0.01, 1.54, -0.1], scale: 1, bone: 'Main_j',
+    tipOf: o => o.isMesh && o.name.startsWith('Main_M4'),
+    // This file keeps every action on one long timeline, hence the start offsets.
+    choose: ({ reload, draw, shot, empty }) =>
+      reload !== null ? (empty ? ['Reload_Empty', 3.7 + reload * 3.8] : ['Reload', 0.03 + reload * 3.64])
+      : draw !== null ? ['Draw', 8.97 + draw * 1.03]
+      : ['Fire', 7.53 + (shot < 0.5 ? shot : 0)],
+  });
+}
+
+// Hostiles carry the same M4, without the arms.
+function armHostiles(pack) {
+  pack.updateMatrixWorld(true);
+  const parts = [];
+  pack.traverse(o => {
+    if (o.isMesh && !o.isSkinnedMesh && /^(Main|Mag1|Bolt|Trigger|Safety)/.test(o.name)) {
+      parts.push({ geometry: o.geometry.clone().applyMatrix4(o.matrixWorld), material: o.material, main: o.name.startsWith('Main_') });
+    }
+  });
+  const body = parts.find(p => p.main);
+  const tip = barrelTip(new THREE.Mesh(body.geometry));
+  const shift = new THREE.Vector3(0, 0.02, 0.62).sub(tip); // line up with where shots already start
+  for (const p of parts) p.geometry.translate(shift.x, shift.y, shift.z);
+  for (const h of hostiles) {
+    for (const child of h.rifle.children) child.visible = false;
+    for (const p of parts) {
+      const mesh = new THREE.Mesh(p.geometry, p.material);
+      mesh.castShadow = true;
+      h.rifle.add(mesh);
+    }
+  }
+}
+
+async function loadSniper(fbxLoader) {
+  const model = await fbxLoader.loadAsync(DIR + 'futuristic-modular-rifle/source/toSk.fbx');
+  const tex = (name, kind, options) =>
+    texture(`futuristic-modular-rifle/textures/${name}_${kind}.${kind === 'normal' ? 'png' : 'jpg'}`, options);
+  const surfaces = {
+    'Receiver': 'Receiver2', 'Hamr': 'Hamr', 'HAMR_Linse_1': 'HAMR_Linse_1', 'HAMR_Linse_2': 'HAMR_Linse_2',
+    'IronSight': 'IronSight', 'Electric Details': 'Electric_Details', 'Electric Barrel': 'Electric_Barrel', 'Electric Mag': 'Electric_Mag',
+  };
+  const made = {};
+  const unseen = new THREE.MeshBasicMaterial({ visible: false });
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    const name = [o.material].flat()[0].name;
+    if (name === 'Glow') {
+      o.material = new THREE.MeshBasicMaterial({ color: '#58d8ff' });
+    } else if (surfaces[name]) {
+      const file = surfaces[name];
+      o.material = made[name] ??= new THREE.MeshStandardMaterial({
+        map: tex(file, 'albedo', { colour: true }), normalMap: tex(file, 'normal'),
+        metalnessMap: tex(file, 'metallic'), roughnessMap: tex(file, 'roughness'), metalness: 1, roughness: 1,
+      });
+    } else {
+      o.material = unseen; // display stand (parent of the gun, so it can't be removed) and reticle planes
+    }
+  });
+
+  const view = views[3], SCALE = 0.0165;
+  model.scale.setScalar(SCALE);
+  model.position.set(0, -0.01 - 20.2 * SCALE, 0.1 - 8 * SCALE); // grip into the trigger hand
+  for (const child of view.group.children) child.visible = !!child.userData.hand;
+  view.group.add(model);
+  view.cycle = null;
+  view.muzzle = [0, -0.01, 0.1 + (-27 - 8) * SCALE];
+}
+
+// The soldier arrives as one rigid statue. Cut it at the neck, shoulders and hips and hang the
+// pieces on the existing joints, so walking, aiming, headshots and dying all carry on working.
+const SOLDIER = { scale: 0.185, shoulder: [0.2, 1.43], armAngle: 0.66, hip: [0.1, 0.92], neck: 1.56 };
+function cutSoldier(model, materials) {
+  const buckets = new Map(); // "part|material" -> vertex data
+  model.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    const kind = [mesh.material].flat()[0].name;
+    const { position, normal, uv } = mesh.geometry.attributes;
+    for (let i = 0; i < position.count; i += 3) {
+      let x = 0, y = 0;
+      for (let k = i; k < i + 3; k++) { x += position.getX(k) / 3; y += position.getY(k) / 3; }
+      x *= SOLDIER.scale;
+      y *= SOLDIER.scale;
+      const side = x < 0 ? 0 : 1; // 0 is the soldier's right
+      const part = y > SOLDIER.neck && Math.abs(x) < 0.22 ? 'head'
+        : (kind === 'Body' || kind === 'Vest') && Math.abs(x) > 0.24 && y > 0.75 ? `arm${side}`
+        : y < SOLDIER.hip[1] ? `leg${side}`
+        : 'torso';
+      // The top of each thigh stays on the torso too, so a swinging leg leaves no gap at the hips.
+      const parts = part.startsWith('leg') && y > SOLDIER.hip[1] - 0.11 ? [part, 'torso'] : [part];
+      for (const name of parts) {
+        const key = `${name}|${kind}`;
+        if (!buckets.has(key)) buckets.set(key, { p: [], n: [], u: [] });
+        const b = buckets.get(key);
+        for (let k = i; k < i + 3; k++) {
+          b.p.push(position.getX(k) * SOLDIER.scale, position.getY(k) * SOLDIER.scale, position.getZ(k) * SOLDIER.scale);
+          b.n.push(normal.getX(k), normal.getY(k), normal.getZ(k));
+          b.u.push(uv.getX(k), uv.getY(k));
+        }
+      }
+    }
+  });
+  return [...buckets].map(([key, b]) => {
+    const [part, kind] = key.split('|');
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
+    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2));
+    // Move each piece so its joint is at the origin. Arms also swing down from the A-pose.
+    const side = part.endsWith('0') ? -1 : 1;
+    if (part === 'head') geometry.translate(0, -SOLDIER.neck, 0);
+    if (part.startsWith('leg')) geometry.translate(-side * SOLDIER.hip[0], -SOLDIER.hip[1], 0);
+    if (part.startsWith('arm')) {
+      geometry.translate(-side * SOLDIER.shoulder[0], -SOLDIER.shoulder[1], 0);
+      geometry.rotateZ(-side * SOLDIER.armAngle);
+    }
+    geometry.computeBoundingSphere();
+    return { part, geometry, material: materials[kind] ?? materials.Body };
+  });
+}
+
+async function loadSoldier(objLoader) {
+  const model = await objLoader.loadAsync(DIR + 'soldier/soldier.obj');
+  const skin = (n, normal = true) => new THREE.MeshStandardMaterial({
+    map: texture(`soldier/textures/mat${n}_c.jpg`, { colour: true }),
+    normalMap: normal ? texture(`soldier/textures/mat${n}_n.jpg`) : null,
+    roughness: 0.85,
+  });
+  // Lift the dark camouflage a little, so hostiles stay readable against the sunset.
+  const lift = material => {
+    material.color.setScalar(1.5);
+    material.emissive.setScalar(0.25);
+    material.emissiveMap = material.map;
+    return material;
+  };
+  const pieces = cutSoldier(model, {
+    Body: lift(skin(0)), Equipment: lift(skin(1)), Eye: skin(2, false), Head: lift(skin(3)), Vest: lift(skin(4)),
+  });
+
+  for (const h of hostiles) {
+    const joints = { head: h.head, torso: h.torso, arm0: h.arms[0], arm1: h.arms[1], leg0: h.legs[0], leg1: h.legs[1] };
+    for (const mesh of h.meshes) mesh.visible = false; // the box body
+    h.meshes.length = 0;
+    h.arms.forEach((arm, i) => arm.position.set((i ? 1 : -1) * 0.23, SOLDIER.shoulder[1], 0));
+    h.legs.forEach((leg, i) => leg.position.set((i ? 1 : -1) * SOLDIER.hip[0], SOLDIER.hip[1], 0));
+    for (const { part, geometry, material } of pieces) {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.userData.target = h;
+      if (part === 'head') mesh.userData.zone = 'head';
+      joints[part].add(mesh);
+      h.meshes.push(mesh);
+    }
+    // Keep a red armband, so they still read as hostile.
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.07, 0.17), kit.red);
+    band.position.set(0, -0.17, 0);
+    h.arms[0].add(band);
+  }
+}
+
+async function loadSidearm(fbxLoader) {
+  const model = await fbxLoader.loadAsync(DIR + 'kimber-1911/Kimber_1911.fbx');
+  const tex = (part, kind, options) =>
+    texture(`kimber-1911/textures/${encodeURIComponent(`Kimber_1911_low_${part}_${kind}.png`)}`, options);
+  const made = {};
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    const name = [o.material].flat()[0].name;
+    o.material = made[name] ??= new THREE.MeshStandardMaterial({
+      map: tex(name, 'BaseColor', { colour: true }), normalMap: tex(name, 'Normal'),
+      metalnessMap: tex(name, 'Metallic'), roughnessMap: tex(name, 'Roughness'), metalness: 0.6, roughness: 1,
+    });
+  });
+  model.scale.setScalar(0.001);
+  model.rotation.x = Math.PI / 2; // muzzle down, in a thigh holster
+  for (const h of hostiles) {
+    const holstered = model.clone();
+    holstered.position.set(-0.13, -0.24, 0);
+    h.legs[0].add(holstered);
+  }
+}
+
+async function loadGrenades(gltfLoader) {
+  const gltf = await gltfLoader.loadAsync(DIR + 'granade_rgd-5.glb');
+  const SCALE = 0.026; // about 14 cm tall
+  gltf.scene.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  // Resting on crates: [x, top of crate, z]
+  for (const [x, y, z] of [[7.2, 0.9, -6.1], [-5.7, 0.8, 7.2], [-5.9, 0.8, 6.9], [-20.4, 1, -1.8], [3.2, 1.1, 17]]) {
+    const grenade = gltf.scene.clone();
+    grenade.scale.setScalar(SCALE);
+    grenade.position.set(x, y + 1.25 * SCALE, z);
+    grenade.rotation.y = x * 7;
+    scene.add(grenade);
+  }
+}
+
+// Four copies of the street make a ruined skyline beyond the walls. Pure scenery: out of reach,
+// and not part of collision, bullets or sight lines.
+async function loadCity(gltfLoader) {
+  const gltf = await gltfLoader.loadAsync(DIR + 'abandoned_city_street_for_games.glb');
+  gltf.scene.updateMatrixWorld(true);
+  const byMaterial = new Map();
+  gltf.scene.traverse(o => {
+    if (!o.isMesh) return;
+    if (!byMaterial.has(o.material)) byMaterial.set(o.material, []);
+    byMaterial.get(o.material).push(o.geometry.clone().applyMatrix4(o.matrixWorld));
+  });
+  const block = new THREE.Group(); // merged, to keep draw calls low
+  for (const [material, geometries] of byMaterial) {
+    const merged = mergeGeometries(geometries);
+    for (const geometry of merged ? [merged] : geometries) block.add(new THREE.Mesh(geometry, material));
+  }
+  const SCALE = 3.4; // tall enough to show over the walls
+  const centre = new THREE.Box3().setFromObject(block).getCenter(new THREE.Vector3());
+  block.position.set(-centre.x * SCALE, -0.15, -centre.z * SCALE);
+  block.scale.setScalar(SCALE);
+  for (let side = 0; side < 4; side++) {
+    const holder = new THREE.Group();
+    const spin = new THREE.Group();
+    spin.add(block.clone());
+    spin.rotation.y = side * Math.PI / 2;
+    holder.add(spin);
+    const angle = side * Math.PI / 2;
+    holder.position.set(Math.sin(angle) * 86, 0, Math.cos(angle) * 86);
+    scene.add(holder);
+  }
+}
+
+async function loadModels() {
+  const status = document.getElementById('assets');
+  if (location.protocol === 'file:') {
+    status.textContent = 'To see the 3D models, close this tab and double-click start.command';
+    return;
+  }
+  const gltf = new GLTFLoader(), fbx = new FBXLoader(), obj = new OBJLoader();
+  const jobs = [
+    ['pistol', () => loadPistol(gltf)], ['rifle', () => loadRifle(gltf)], ['sniper', () => loadSniper(fbx)],
+    ['soldier', () => loadSoldier(obj)], ['sidearm', () => loadSidearm(fbx)], ['grenade', () => loadGrenades(gltf)],
+    ['city', () => loadCity(gltf)],
+  ];
+  let done = 0;
+  const failed = [];
+  const show = () => {
+    status.textContent = done < jobs.length ? `Loading models… ${done} / ${jobs.length}`
+      : failed.length ? `Could not load: ${failed.join(', ')}` : 'Models loaded';
+  };
+  show();
+  await Promise.all(jobs.map(([name, job]) => job()
+    .catch(err => { failed.push(name); console.warn(`Model "${name}" failed to load`, err); })
+    .finally(() => { done++; show(); })));
+}
+const modelsReady = loadModels();
+
+// ---------------------------------------------------------------- loop
+const timer = new THREE.Timer();
+timer.connect(document); // no giant time step after the tab has been hidden
+const bearingEl = document.getElementById('bearing');
+const cardinalEl = document.getElementById('cardinal');
+const CARDINALS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+let lastBearing = -1;
+
+renderer.setAnimationLoop(timestamp => {
+  timer.update(timestamp);
+  if (isLocked() && !isDead() && !wave.choosing) { // paused while the cursor is free
+    const dt = THREE.MathUtils.clamp(timer.getDelta(), 0, 0.1); // the first frame can report a negative step
+    update(dt);
+    updateWeapons(dt);
+    updateTracers(dt);
+    updateHostiles(dt);
+    updateWaves(dt);
+  }
+  poseWeapon();
+  renderCrosshair();
+  renderReload();
+  updateNameplates();
+  sky.position.copy(camera.position);
+
+  const bearing = ((Math.round(-THREE.MathUtils.radToDeg(yaw)) % 360) + 360) % 360;
+  if (bearing !== lastBearing) {
+    lastBearing = bearing;
+    bearingEl.textContent = String(bearing).padStart(3, '0') + '°';
+    cardinalEl.textContent = CARDINALS[Math.round(bearing / 45) % 8];
+  }
+
+  renderer.autoClear = true;
+  renderer.render(scene, camera);
+  renderer.autoClear = false; // keep the world, reset depth, draw the weapon over it
+  renderer.clearDepth();
+  if (viewCamera.aspect !== camera.aspect) {
+    viewCamera.aspect = camera.aspect;
+    viewCamera.updateProjectionMatrix();
+  }
+  renderer.render(viewScene, viewCamera);
+});
+
+promptEl.textContent = 'Click to deploy';
+</script>
+</body>
+</html>
