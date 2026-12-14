@@ -24,7 +24,7 @@
   #game { display: block; width: 100vw; height: 100vh; height: 100dvh; cursor: pointer; }
 
   /* Overlays never intercept the mouse, so every click reaches the canvas. */
-  #hud, #crosshair, #menu { position: fixed; pointer-events: none; }
+  #hud, #crosshair { position: fixed; pointer-events: none; }
 
   #crosshair { left: 50%; top: 50%; width: 0; height: 0; }
   #crosshair i {
@@ -47,6 +47,10 @@
   .num small { font-size: 16px; opacity: 0.6; }
   #wave   { top: 18px; left: 18px; border-left: 3px solid var(--amber); }
   #score  { top: 18px; right: 18px; text-align: right; border-right: 3px solid var(--amber); }
+  #cash   { top: 96px; right: 18px; text-align: right; border-right: 3px solid #5dff7a; }
+  #cash .num { color: #7dff94; }
+  #cash.gain { animation: cashpop 0.45s ease-out; }
+  @keyframes cashpop { 0% { transform: scale(1.18); filter: brightness(1.8); } 100% { transform: scale(1); filter: none; } }
   #health { bottom: 18px; left: 18px; border-left: 3px solid var(--amber); }
   #ammo   { bottom: 18px; right: 18px; text-align: right; border-right: 3px solid var(--amber); min-width: 190px; }
   #weapon-name { font-family: var(--head); font-weight: 500; font-size: 18px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--amber); }
@@ -70,9 +74,27 @@
   .slot.empty { fill: #c4563f; color: #c4563f; }
   @media (max-width: 880px) { #slots { bottom: 142px; } .slot { width: 60px; } }
 
-  #remaining { font-size: 11px; color: var(--amber); }
+  #wave { min-width: 190px; }
+  .sub { display: flex; justify-content: space-between; gap: 18px; font-weight: 700; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; }
+  #remaining { color: var(--amber); }
+  #clock { font-family: var(--num); letter-spacing: 0.04em; }
+  #health { min-width: 250px; padding-bottom: 6px; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; }
+  #health small { font-family: var(--num); font-size: 14px; opacity: 0.6; }
+  #armor-num { font-family: var(--num); font-weight: 700; font-size: 16px; color: #8fc7ff; }
+  .bar { position: relative; height: 11px; margin: 3px 0 7px; background: rgba(232, 211, 168, 0.16); overflow: hidden; }
+  .bar i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--v, 1)); }
+  .bar .fill { background: var(--tint, #7ddc4a); transition: transform 0.15s, background-color 0.25s; }
+  .bar .trail { background: rgba(255, 255, 255, 0.6); transition: transform 0.7s 0.3s; } /* lingers where the bar just was */
+  .bar.armor { --v: 0; height: 7px; margin-bottom: 4px; }
+  .bar.armor .fill { background: #5fa8ff; }
+  #health.low .fill { animation: throb 0.55s infinite alternate; }
+  @keyframes throb { to { opacity: 0.4; } }
+  #health.gain, #ammo.gain { border-color: #7ddc4a; box-shadow: 0 0 18px rgba(125, 220, 74, 0.5); }
+  .feed-line.pickup { border-right-color: #7ddc4a; }
+  .feed-line.pickup .tag { color: #9be36f; }
   #banner {
-    position: absolute; top: 20%; left: 0; right: 0; padding: 10px 16px; text-align: center;
+    position: absolute; top: 13%; left: 0; right: 0; padding: 10px 16px; text-align: center;
     font-family: var(--head); font-weight: 700; font-size: clamp(26px, 4.5vw, 52px); letter-spacing: 0.16em; text-transform: uppercase;
     color: var(--amber); text-shadow: 0 2px 14px rgba(0, 0, 0, 0.8);
     background: linear-gradient(90deg, transparent, rgba(18, 14, 10, 0.7) 30%, rgba(18, 14, 10, 0.7) 70%, transparent);
@@ -120,23 +142,62 @@
   #compass { top: 18px; left: 50%; transform: translateX(-50%); text-align: center; }
   #compass .num { font-size: 20px; }
 
-  #menu {
-    inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
-    background: radial-gradient(ellipse at center, rgba(20, 14, 8, 0.55), rgba(8, 8, 14, 0.88));
-    text-align: center; padding: 24px;
+  #menu, #pause {
+    inset: 0; display: flex; overflow-y: auto; padding: 20px 16px; pointer-events: auto; text-align: center;
+    background: radial-gradient(ellipse at center, rgba(20, 14, 8, 0.6), rgba(8, 8, 14, 0.9));
   }
+  #menu { position: fixed; }
+  .sheet { margin: auto; width: min(1180px, 100%); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  #menu header { display: flex; flex-direction: column; align-items: center; gap: 8px; }
   #menu h1 {
     font-family: var(--head); font-weight: 700; text-transform: uppercase;
-    font-size: clamp(44px, 9vw, 104px); letter-spacing: 0.06em; line-height: 1;
+    font-size: clamp(40px, min(9vw, 11vh), 104px); letter-spacing: 0.06em; line-height: 1;
     text-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
   }
   #menu h1 span { color: var(--amber); }
-  #prompt { font-family: var(--head); font-weight: 500; font-size: 24px; letter-spacing: 0.2em; text-transform: uppercase; }
-  #menu p.hint { font-weight: 600; font-size: 17px; letter-spacing: 0.08em; opacity: 0.75; }
+  .tagline { max-width: 640px; font-weight: 600; font-size: 16px; line-height: 1.4; opacity: 0.85; }
+  #prompt, #pause-buttons button {
+    font-family: var(--head); font-weight: 600; font-size: 24px; letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer;
+    padding: 10px 44px; color: #1a1208; background: var(--amber); border: 2px solid var(--amber); transition: transform 0.12s, background 0.12s;
+  }
+  #pause-buttons button.quiet { color: var(--sand); background: transparent; border-color: var(--line); }
+  #prompt:hover, #prompt:focus-visible, #pause-buttons button:hover, #pause-buttons button:focus-visible { transform: translateY(-3px); outline: none; background: #ffd08a; border-color: #ffd08a; color: #1a1208; }
+  #pause-buttons { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  #pause { position: fixed; display: none; background: rgba(8, 8, 12, 0.72); }
+  #pause .sheet { width: min(460px, 100%); }
+  #pause > .sheet > h2 { font-family: var(--head); font-weight: 700; font-size: clamp(34px, 6vw, 58px); letter-spacing: 0.14em; text-transform: uppercase; }
+  #pause-stats { font-family: var(--num); font-size: 15px; letter-spacing: 0.06em; color: var(--amber); }
+  #pause-note { min-height: 18px; color: var(--amber); font-weight: 700; font-size: 14px; }
+  #pause .fine { font-size: 12px; opacity: 0.6; max-width: 380px; }
+  .cols { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+  .col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  @media (max-width: 980px) { .cols { grid-template-columns: 1fr; } }
+  .box { width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; text-align: left; background: rgba(18, 14, 10, 0.6); border: 1px solid var(--line); }
+  .box h2 { font-family: var(--head); font-weight: 500; font-size: 19px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--amber); }
+  .box h2 small { font-family: var(--label); font-weight: 600; font-size: 11px; letter-spacing: 0.08em; text-transform: none; color: var(--sand); opacity: 0.55; margin-left: 8px; }
+  .sliders { display: flex; flex-direction: column; gap: 10px; }
+  .slider { display: grid; grid-template-columns: 150px 1fr 56px; align-items: center; gap: 12px; font-weight: 700; font-size: 14px; letter-spacing: 0.05em; cursor: pointer; }
+  .slider input { accent-color: var(--amber); width: 100%; cursor: pointer; }
+  .slider output { font-family: var(--num); font-size: 14px; color: var(--amber); text-align: right; }
+  #roster { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .gun { display: flex; flex-direction: column; gap: 5px; padding: 9px 10px; background: rgba(0, 0, 0, 0.3); border-left: 3px solid var(--amber); }
+  .gun:last-child { grid-column: 1 / -1; }
+  .gun-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .gun-head b { font-family: var(--num); font-size: 12px; color: var(--amber); }
+  .gun-head strong { font-family: var(--head); font-weight: 500; font-size: 19px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .gun-head em { font-style: normal; font-size: 12px; font-weight: 600; opacity: 0.6; margin-left: auto; }
+  .spec { display: grid; grid-template-columns: 50px 1fr 70px; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.9; }
+  .spec i { display: block; height: 6px; background: rgba(255, 255, 255, 0.1); }
+  .spec u { display: block; height: 100%; background: var(--amber); }
+  .spec output { font-family: var(--num); text-transform: none; text-align: right; opacity: 0.8; }
+  .gun small { font-size: 12px; font-weight: 600; opacity: 0.6; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; align-items: center; font-weight: 600; font-size: 14px; }
+  .keycell { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  kbd { font-family: var(--num); font-size: 12px; padding: 2px 7px; color: var(--sand); background: rgba(255, 255, 255, 0.08); border: 1px solid var(--line); border-bottom-width: 2px; }
+  .keycell i { font-style: normal; font-size: 11px; opacity: 0.5; }
 
   #assets { color: var(--amber); }
-  #credits { position: absolute; bottom: 92px; left: 0; right: 0; font-size: 13px; opacity: 0.6; }
-  #armor { color: #8fc7ff; opacity: 1; }
+  #credits { font-size: 12px; opacity: 0.55; margin: 4px 0 8px; }
   #perks {
     position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
     padding: 24px; text-align: center; background: rgba(10, 8, 10, 0.78);
@@ -154,9 +215,94 @@
   .card strong { font-family: var(--head); font-weight: 500; font-size: 25px; letter-spacing: 0.08em; text-transform: uppercase; }
   .card span { font-weight: 600; font-size: 17px; line-height: 1.3; }
   .card em { margin-top: auto; font-family: var(--num); font-style: normal; font-size: 12px; opacity: 0.6; }
+  #perks { overflow-y: auto; justify-content: safe center; gap: 12px; }
+  #inter { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 18px; width: min(1000px, 100%); }
+  .sect { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 16px; background: rgba(16, 12, 8, 0.7); border: 1px solid var(--line); }
+  .sect h2 { font-size: clamp(22px, 3vw, 32px) !important; }
+  .sect .hint { font-size: 12px; letter-spacing: 0.12em; opacity: 0.65; max-width: 100%; text-align: center; }
+  #armory-sect { width: 390px; max-width: 100%; }
+  #upgrade { width: 590px; max-width: 100%; }
+  .sect .card { min-height: 150px; width: 168px; padding: 30px 12px 14px; }
+  .sect .card strong { font-size: 21px; }
+  .sect .card span { font-size: 15px; }
+  .card:disabled { cursor: default; transform: none; }
+  .card.off { opacity: 0.35; filter: grayscale(0.8); }
+  .card.chosen { border-color: #7ddc4a; border-top-color: #7ddc4a; background: rgba(34, 58, 24, 0.95); }
+  .wallet { font-family: var(--num); font-size: 15px; letter-spacing: 0.16em; text-transform: uppercase; }
+  .wallet b { color: #7dff94; font-size: 22px; margin-left: 6px; }
+  #armory { display: flex; flex-direction: column; gap: 8px; width: 350px; max-width: 100%; }
+  .buy {
+    display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; align-items: center; text-align: left; padding: 9px 14px;
+    background: rgba(30, 22, 14, 0.94); border: 1px solid var(--line); border-left: 3px solid #5dff7a; color: var(--sand); font-family: var(--label); cursor: pointer;
+    transition: transform 0.1s, background 0.1s;
+  }
+  .buy:hover:not(:disabled), .buy:focus-visible { background: rgba(40, 66, 30, 0.96); transform: translateX(3px); outline: none; }
+  .buy strong { font-family: var(--head); font-weight: 500; font-size: 19px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .buy .price { grid-row: span 2; font-family: var(--num); font-weight: 700; font-size: 22px; color: #7dff94; }
+  .buy span { font-size: 13px; opacity: 0.8; }
+  .buy:disabled { cursor: not-allowed; opacity: 0.38; filter: grayscale(1); border-left-color: #666; }
+  .buy:disabled .price { color: #c4563f; }
+  #deploy {
+    padding: 14px 54px; font-family: var(--head); font-weight: 700; font-size: 26px; letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer;
+    background: var(--amber); color: #1a1208; border: 0; transition: transform 0.12s, filter 0.12s;
+  }
+  #deploy:hover, #deploy:focus-visible { transform: translateY(-2px); filter: brightness(1.12); outline: none; }
+  #c4-line { font-size: 12px; color: #ffb347; min-height: 1em; }
   body.choosing #perks { display: flex; }
-  body.choosing #menu, body.choosing #crosshair { display: none; }
-  body.locked #menu { display: none; }
+  body.choosing #menu, body.choosing #pause, body.choosing #crosshair { display: none; }
+  #maps { display: flex; flex-direction: column; gap: 14px; width: 100%; }
+  #map-cards, #weather-cards { display: flex; flex-wrap: wrap; gap: 10px; }
+  .map {
+    position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 5px; flex: 1 1 140px; max-width: 220px; padding: 8px 10px 10px; text-align: left;
+    background: rgba(18, 14, 10, 0.72); border: 1px solid var(--line); color: var(--sand); font-family: var(--label); cursor: pointer;
+    transition: transform 0.12s, border-color 0.12s, background 0.12s;
+  }
+  .map:hover, .map:focus-visible { transform: translateY(-3px); border-color: var(--sand); outline: none; }
+  .map.on { border-color: var(--amber); background: rgba(70, 44, 12, 0.85); box-shadow: 0 0 18px rgba(255, 179, 71, 0.3); }
+  .map .swatch { display: flex; height: 34px; }
+  .map.weather { flex-basis: 100px; }
+  .map.weather .swatch { height: 22px; }
+  .map.weather span:last-child { font-size: 12px; }
+  .map .swatch i { flex: 1; }
+  .map b { position: absolute; top: 12px; left: 14px; font-family: var(--num); font-size: 12px; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+  .map strong { font-family: var(--head); font-weight: 500; font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .map.on strong { color: var(--amber); }
+  .map span:last-child { font-weight: 600; font-size: 13px; line-height: 1.25; opacity: 0.8; }
+  #best { color: var(--amber); font-family: var(--num); font-size: 15px; letter-spacing: 0.06em; }
+  #gameover {
+    position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    padding: 24px; text-align: center; background: radial-gradient(ellipse at center, rgba(40, 8, 6, 0.8), rgba(8, 4, 6, 0.95));
+    animation: fade 0.5s;
+  }
+  @keyframes fade { from { opacity: 0; } }
+  #gameover h2 { font-family: var(--head); font-weight: 700; font-size: clamp(44px, 9vw, 104px); letter-spacing: 0.1em; text-transform: uppercase; color: #ff5546; line-height: 1; text-shadow: 0 4px 24px rgba(0, 0, 0, 0.7); }
+  #go-record {
+    font-family: var(--head); font-weight: 700; font-size: 22px; letter-spacing: 0.22em; text-transform: uppercase;
+    color: #1a1208; background: var(--amber); padding: 6px 22px; box-shadow: 0 0 28px rgba(255, 179, 71, 0.55);
+    animation: pop 0.6s;
+  }
+  #go-record[hidden] { display: none; }
+  @keyframes pop { from { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.12); } }
+  #go-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .stat { position: relative; min-width: 150px; padding: 12px 18px 14px; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--line); }
+  .stat .value { font-family: var(--num); font-weight: 700; font-size: 32px; margin-top: 2px; }
+  .stat em { display: none; font-style: normal; font-weight: 700; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--amber); }
+  .stat.record { border-top-color: var(--amber); background: rgba(70, 44, 12, 0.75); }
+  .stat.record em { display: block; }
+  .stat.record .value { color: var(--amber); }
+  #go-best { font-family: var(--num); font-size: 15px; letter-spacing: 0.06em; opacity: 0.8; }
+  #go-buttons { display: flex; gap: 14px; margin-top: 6px; }
+  #go-buttons button {
+    font-family: var(--head); font-weight: 500; font-size: 22px; letter-spacing: 0.16em; text-transform: uppercase;
+    padding: 12px 34px; cursor: pointer; color: #1a1208; background: var(--amber); border: 2px solid var(--amber);
+    transition: transform 0.12s, background 0.12s;
+  }
+  #go-buttons button.quiet { color: var(--sand); background: transparent; border-color: var(--line); }
+  #go-buttons button:hover, #go-buttons button:focus-visible { transform: translateY(-3px); outline: none; background: #ffd08a; border-color: #ffd08a; color: #1a1208; }
+  body.dead #gameover { display: flex; }
+  body.dead #menu, body.dead #pause, body.dead #crosshair { display: none; }
+  body.locked #menu, body.inrun #menu, body.locked #pause { display: none; }
+  body.inrun:not(.locked):not(.dead):not(.choosing) #pause { display: flex; }
   body:not(.locked) #crosshair { display: none; }
 </style>
 <script type="importmap">
@@ -175,11 +321,17 @@
 <div id="hitmarker" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
 <div id="hud">
-  <div class="panel" id="wave"><div class="label">Wave</div><div class="num">01</div><div class="label" id="remaining"></div></div>
+  <div class="panel" id="wave"><div class="label">Wave</div><div class="num">01</div><div class="sub"><span id="remaining"></span><span id="clock">0:00</span></div></div>
   <div class="panel" id="compass"><div class="label" id="cardinal">N</div><div class="num" id="bearing">000°</div></div>
   <div class="panel" id="score"><div class="label">Score</div><div class="num">000000</div></div>
-  <div class="panel" id="health"><div class="label">Health</div><div class="num">100</div><div class="label" id="armor"></div></div>
-  <div class="panel" id="ammo"><div id="weapon-name"></div><div class="num"><span id="clip"></span><small id="reserve"></small></div><div class="label" id="status"></div><div id="reload-bar"><i></i></div></div>
+  <div class="panel" id="cash"><div class="label">Cash</div><div class="num">$0</div></div>
+  <div class="panel" id="health">
+    <div class="row"><div class="label">Health</div><div><span class="num">100</span><small id="hp-max"> / 100</small></div></div>
+    <div class="bar" id="hp-bar"><i class="trail"></i><i class="fill"></i></div>
+    <div class="row"><div class="label">Armor</div><div id="armor-num">0</div></div>
+    <div class="bar armor" id="armor-bar"><i class="trail"></i><i class="fill"></i></div>
+  </div>
+  <div class="panel" id="ammo"><div id="weapon-name"></div><div class="num"><span id="clip"></span><small id="reserve"></small></div><div class="label" id="status"></div><div class="label" id="c4-line"></div><div id="reload-bar"><i></i></div></div>
   <div id="slots"></div>
   <div id="killfeed" aria-live="polite"></div>
   <div id="banner" aria-live="assertive"></div>
@@ -187,19 +339,77 @@
 
 <div id="perks" role="dialog" aria-labelledby="perks-title">
   <p class="over" id="perks-title"></p>
-  <h2>Choose an upgrade</h2>
-  <div id="cards"></div>
-  <p class="over">Click a card or press 1 – 3</p>
+  <div id="inter">
+    <section class="sect" id="upgrade">
+      <h2 id="upgrade-title">Free upgrade</h2>
+      <div id="cards"></div>
+      <p class="hint" id="upgrade-hint">Pick one, free. Click a card or press 1 – 3</p>
+    </section>
+    <section class="sect" id="armory-sect">
+      <h2>Armory</h2>
+      <p class="wallet">Cash <b id="armory-cash">$0</b></p>
+      <div id="armory"></div>
+      <p class="hint">Buy as many as you can afford. Each purchase raises that item's price.</p>
+    </section>
+  </div>
+  <button type="button" id="deploy">Deploy</button>
+</div>
+
+<div id="gameover" role="dialog" aria-labelledby="go-title">
+  <h2 id="go-title">Game Over</h2>
+  <p id="go-record" hidden></p>
+  <div id="go-stats">
+    <div class="stat"><div class="label">Wave reached</div><div class="value" id="go-wave"></div><em>New best</em></div>
+    <div class="stat"><div class="label">Kills</div><div class="value" id="go-kills"></div></div>
+    <div class="stat"><div class="label">Accuracy</div><div class="value" id="go-accuracy"></div></div>
+    <div class="stat"><div class="label">Survived</div><div class="value" id="go-time"></div></div>
+    <div class="stat"><div class="label">Score</div><div class="value" id="go-score"></div><em>New best</em></div>
+  </div>
+  <p id="go-best"></p>
+  <div id="go-buttons">
+    <button type="button" id="again">Play Again</button>
+    <button type="button" id="to-menu" class="quiet">Main Menu</button>
+  </div>
 </div>
 
 <div id="menu">
-  <h1>Outpost <span>Breach</span></h1>
-  <p id="prompt">Loading…</p>
-  <p class="hint" id="assets"></p>
-  <p class="hint">WASD / Arrows to move &nbsp;·&nbsp; Shift sprint &nbsp;·&nbsp; C crouch &nbsp;·&nbsp; Space jump</p>
-  <p class="hint">Click fire &nbsp;·&nbsp; R reload &nbsp;·&nbsp; 1–5 or wheel switch &nbsp;·&nbsp; Right-click scope</p>
-  <p class="hint">Mouse to look &nbsp;·&nbsp; Esc to release the cursor</p>
-  <p id="credits">3D models: Cristian David Duque Camacho, BarcodeGames, Requital (CC BY 4.0) · dasy444 (Sketchfab Standard)</p>
+  <div class="sheet">
+    <header>
+      <h1>Outpost <span>Breach</span></h1>
+      <p class="tagline">Hold the compound. Hostiles pour in from every edge, wave after wave, and each one is tougher than the last. Shoot, scavenge supplies, take an upgrade between waves, and see how long you last.</p>
+      <p id="best"></p>
+      <button type="button" id="prompt">Loading…</button>
+      <p id="assets"></p>
+    </header>
+    <div class="cols">
+      <div class="col">
+        <div id="maps">
+          <section class="box"><h2>Map <small>keys 1–5</small></h2><div id="map-cards"></div></section>
+          <section class="box"><h2>Weather</h2><div id="weather-cards"></div></section>
+        </div>
+        <section class="box"><h2>Settings <small>double-click a slider to reset it</small></h2><div id="menu-settings" class="sliders"></div></section>
+        <section class="box"><h2>Controls</h2><div id="controls" class="keys"></div></section>
+      </div>
+      <div class="col">
+        <section class="box"><h2>Arsenal</h2><div id="roster"></div></section>
+      </div>
+    </div>
+    <p id="credits">3D models: Cristian David Duque Camacho, BarcodeGames, Requital (CC BY 4.0) · dasy444 (Sketchfab Standard)</p>
+  </div>
+</div>
+
+<div id="pause" role="dialog" aria-labelledby="pause-title">
+  <div class="sheet">
+    <h2 id="pause-title">Paused</h2>
+    <p id="pause-stats"></p>
+    <section class="box"><h2>Settings</h2><div id="pause-settings" class="sliders"></div></section>
+    <div id="pause-buttons">
+      <button type="button" id="resume">Resume</button>
+      <button type="button" id="abandon" class="quiet">Abandon Run</button>
+    </div>
+    <p id="pause-note"></p>
+    <p class="fine">Abandoning ends the run and returns to the main menu. The wave and score you reached are still saved as records.</p>
+  </div>
 </div>
 
 <script type="module">
@@ -209,6 +419,7 @@ import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 const canvas = document.getElementById('game');
 const promptEl = document.getElementById('prompt');
@@ -259,6 +470,13 @@ const sky = new THREE.Mesh(
       middle: { value: new THREE.Color('#6d6a86') },
       zenith: { value: ZENITH },
       sunDir: { value: SUN_DIR },
+      sunGlow: { value: new THREE.Vector3(1, 0.55, 0.22) },
+      sunDisk: { value: new THREE.Vector3(1, 0.86, 0.62) },
+      discEdge: { value: new THREE.Vector2(0.9993, 0.9996) },
+      glowPower: { value: 24 },
+      stars: { value: 0 },
+      aurora: { value: 0 },
+      time: { value: 0 },
     },
     vertexShader: /* glsl */`
       varying vec3 vDir;
@@ -267,16 +485,55 @@ const sky = new THREE.Mesh(
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: /* glsl */`
-      uniform vec3 horizon, middle, zenith, sunDir;
+      uniform vec3 horizon, middle, zenith, sunDir, sunGlow, sunDisk;
+      uniform vec2 discEdge;
+      uniform float glowPower, stars, time, aurora;
       varying vec3 vDir;
+      float hash(vec3 p) {
+        p = fract(p * 0.3183099 + 0.1);
+        p *= 17.0;
+        return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+      }
+      float vnoise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(vec3(i, 1.0)), hash(vec3(i + vec2(1.0, 0.0), 1.0)), f.x),
+                   mix(hash(vec3(i + vec2(0.0, 1.0), 1.0)), hash(vec3(i + 1.0, 1.0)), f.x), f.y);
+      }
+      // One layer of stars: a hashed point inside each cell of a grid laid over the sky.
+      float starLayer(vec3 d, float scale, float amount) {
+        vec3 p = d * scale, id = floor(p), f = fract(p);
+        float h = hash(id);
+        if (h < amount) return 0.0;
+        vec3 at = vec3(hash(id + 1.3), hash(id + 2.7), hash(id + 4.1));
+        float twinkle = 0.7 + 0.3 * sin(time * 2.5 + h * 80.0);
+        return smoothstep(0.42, 0.0, length(f - at)) * twinkle * (0.45 + (h - amount) / (1.0 - amount) * 90.0);
+      }
       void main() {
         vec3 d = normalize(vDir);
         float h = max(d.y, 0.0);
         vec3 col = mix(horizon, middle, smoothstep(0.0, 0.22, h));
         col = mix(col, zenith, smoothstep(0.12, 0.75, h));
         float s = max(dot(d, sunDir), 0.0);
-        col += vec3(1.0, 0.55, 0.22) * pow(s, 24.0) * 0.35;
-        col += vec3(1.0, 0.86, 0.62) * smoothstep(0.9993, 0.9996, s);
+        col += sunGlow * pow(s, glowPower) * 0.35;
+        float disc = smoothstep(discEdge.x, discEdge.y, s);
+        if (stars > 0.0) {
+          // Faint maria on the moon's face.
+          vec3 right = normalize(cross(sunDir, vec3(0.0, 1.0, 0.0))), up = cross(sunDir, right);
+          vec2 q = vec2(dot(d, right), dot(d, up)) * 44.0;
+          disc *= 0.72 + 0.28 * vnoise(q * 1.6) - 0.12 * vnoise(q * 5.0);
+          float field = smoothstep(0.0, 0.2, d.y) * (1.0 - smoothstep(0.9, 0.999, s));
+          col += vec3(0.82, 0.9, 1.0) * (starLayer(d, 240.0, 0.9955) + starLayer(d, 80.0, 0.9975) * 1.6) * field * stars;
+        }
+        if (aurora > 0.0) { // curtains of green and violet light, drifting slowly
+          float band = smoothstep(0.1, 0.3, d.y) * (1.0 - smoothstep(0.5, 0.85, d.y));
+          float ang = atan(d.x, d.z);
+          float curtain = 0.5 + 0.5 * sin(ang * 4.0 + time * 0.15 + vnoise(vec2(ang * 2.0, time * 0.05)) * 6.0);
+          float rays = vnoise(vec2(ang * 26.0, d.y * 3.0 + time * 0.1));
+          vec3 tint = mix(vec3(0.1, 0.95, 0.55), vec3(0.45, 0.3, 0.95), smoothstep(0.3, 0.65, d.y));
+          col += tint * band * curtain * (0.3 + 0.7 * rays) * aurora * 0.6;
+        }
+        col += sunDisk * disc;
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -287,13 +544,14 @@ const sky = new THREE.Mesh(
 scene.add(sky);
 
 // ---------------------------------------------------------------- lights
-scene.add(new THREE.HemisphereLight('#b4c2ec', '#b08256', 2.4)); // sky and sand bounce fill
+const hemi = new THREE.HemisphereLight('#b4c2ec', '#b08256', 2.4); // sky and ground bounce fill
+scene.add(hemi);
 
 const sun = new THREE.DirectionalLight('#ffd3a0', 3.0);
 sun.position.copy(SUN_DIR).multiplyScalar(90);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 20, far: 180 });
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -72, right: 72, top: 72, bottom: -72, near: 10, far: 220 });
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.03;
 sun.shadow.radius = 3;
@@ -338,7 +596,7 @@ function canvasTexture(size, draw, repeat = 1) {
 }
 
 // Mottled base colour with per-pixel grain.
-function mottle(ctx, size, [r, g, b], strength, grain) {
+function mottle(ctx, size, [r, g, b], strength, grain, [tr, tg, tb] = [1, 0.9, 0.7]) {
   const big = tileNoise(6), mid = tileNoise(24), fine = tileNoise(96);
   const img = ctx.createImageData(size, size);
   for (let y = 0, i = 0; y < size; y++) {
@@ -346,9 +604,9 @@ function mottle(ctx, size, [r, g, b], strength, grain) {
       const u = x / size, v = y / size;
       const n = (big(u, v) - 0.5) * 0.5 + (mid(u, v) - 0.5) * 0.3 + (fine(u, v) - 0.5) * 0.2;
       const k = n * strength + (rand() - 0.5) * grain;
-      img.data[i] = r + k;
-      img.data[i + 1] = g + k * 0.9;
-      img.data[i + 2] = b + k * 0.7;
+      img.data[i] = r + k * tr;
+      img.data[i + 1] = g + k * tg;
+      img.data[i + 2] = b + k * tb;
       img.data[i + 3] = 255;
     }
   }
@@ -519,7 +777,11 @@ function block(material, w, h, d, x, y, z, { ry = 0, tile = 0 } = {}) {
 }
 
 // ---------------------------------------------------------------- outer walls
-const HALF = 28;       // the compound is 56 m square, measured between wall centres
+const HALF = 48;       // the compound is 96 m square, measured between wall centres
+// Where the player begins: the south-west corner, looking toward the middle of the compound.
+const START = { x: -34, z: 34, yaw: -Math.PI / 4 };
+// Where hostiles arrive, just inside the walls all the way round.
+const SPAWN_SPOTS = [[-30, -45.5], [-6, -45.5], [20, -45.5], [45.5, -26], [45.5, -2], [45.5, 24], [24, 45.5], [2, 45.5], [-45.5, 2], [-45.5, -22]];
 const WALL_H = 6;
 for (const [x, z, ry] of [[0, -HALF, 0], [0, HALF, 0], [-HALF, 0, Math.PI / 2], [HALF, 0, Math.PI / 2]]) {
   add(boxGeo(HALF * 2 + 1, WALL_H, 1, 2), mat.wall, x, WALL_H / 2, z, ry);
@@ -634,6 +896,106 @@ sandbagWall(-3, 10, 6, 4, 0.18);
 sandbagWall(-14, 14, 5, 5, -0.7);
 sandbagWall(6, -19, 4, 5, Math.PI / 2);
 sandbagWall(15, 20, 5, 4, 0.5);
+// ---------------------------------------------------------------- the wider compound
+// The original yard is now the middle of a 96 m compound. Small buildings and plenty of cover fill the
+// new ground. Everything is placed from fixed numbers, so every map and every run has the same layout.
+{
+  let state = 0x9e3779b9;
+  const rng = () => { // a small seeded generator, so this layout never disturbs the textures' random stream
+    state = (state + 0x6D2B79F5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const R = (lo, hi) => lo + (hi - lo) * rng();
+
+  // Ground that must stay open: where the player starts, where hostiles arrive, and in front of every doorway.
+  const reserved = [[START.x, START.z, 9], ...SPAWN_SPOTS.map(([x, z]) => [x, z, 3.5])];
+  const clear = (x, z, r) => Math.abs(x) < HALF - 3 && Math.abs(z) < HALF - 3
+    && !colliders.some(c => overlap(c, x, z, r)) && !reserved.some(([rx, rz, rr]) => Math.hypot(x - rx, z - rz) < rr + r);
+
+  // A one-room building with a doorway and a window slit in each side wall. `turn` quarter-turns it
+  // from the door facing east.
+  function hut(cx, cz, turn, { W = 5, D = 4.4, H = 2.9, windows = true, roof = mat.plank, crate = true } = {}) {
+    const T = 0.3, DOOR = 1.5, DOOR_H = 2.3, WIN = 1.3, SILL = 0.95, WIN_TOP = 2.05;
+    const a = turn * Math.PI / 2, cos = Math.cos(a), sin = Math.sin(a);
+    const world = (lx, lz) => [cx + lx * cos + lz * sin, cz - lx * sin + lz * cos];
+    const wall = (w, d, lx, lz, y = 0, h = H) => block(mat.house, w, h, d, ...world(lx, lz).flatMap((v, i) => i ? [y, v] : [v]).slice(0, 1), y, world(lx, lz)[1], { ry: a, tile: 2 });
+    wall(T, D, -W / 2 + T / 2, 0); // the back
+    for (const side of [-1, 1]) {
+      const lz = side * (D / 2 - T / 2);
+      if (windows) {
+        const run = (W - WIN) / 2;
+        wall(run, T, -(WIN + run) / 2, lz);
+        wall(run, T, (WIN + run) / 2, lz);
+        wall(WIN, T, 0, lz, 0, SILL);                     // under the window
+        wall(WIN, T, 0, lz, WIN_TOP, H - WIN_TOP);        // over it
+      } else wall(W, T, 0, lz);
+    }
+    const jamb = (D - T * 2 - DOOR) / 2, front = W / 2 - T / 2;
+    wall(T, jamb, front, -(DOOR + jamb) / 2);
+    wall(T, jamb, front, (DOOR + jamb) / 2);
+    wall(T, DOOR, front, 0, DOOR_H, H - DOOR_H);          // over the door
+    block(roof, W + 0.5, 0.22, D + 0.5, cx, H, cz, { ry: a, tile: 1.5 });
+    if (crate) block(mat.crate, 0.9, 0.9, 0.9, ...(([x, z]) => [x, 0, z])(world(-W / 2 + 0.9, -D / 2 + 0.9)), { ry: a + 0.3 });
+    const [dx, dz] = world(W / 2 + 2.5, 0);
+    reserved.push([dx, dz, 2.2]); // keep the doorway open
+  }
+  hut(-38, -33, 0, { W: 6, D: 5 });
+  hut(6, -39, 3);
+  hut(35, -34, 2, { W: 6, D: 5 });
+  hut(39, 5, 2);
+  hut(33, 35, 1, { W: 6, D: 5 });
+  hut(-6, 40, 1);
+  hut(-40, 14, 0);
+  hut(-28, 26, 0, { W: 3.2, D: 3.2, H: 2.6, windows: false, crate: false, roof: mat.metal });   // shacks
+  hut(26, -26, 2, { W: 3.2, D: 3.2, H: 2.6, windows: false, crate: false, roof: mat.metal });
+  hut(-12, -36, 3, { W: 3.2, D: 3.2, H: 2.6, windows: false, crate: false, roof: mat.metal });
+  hut(31, 21, 1, { W: 3.2, D: 3.2, H: 2.6, windows: false, crate: false, roof: mat.metal });
+
+  // A sandbag nest at the start, so the first moments are spent behind cover.
+  sandbagWall(START.x + 4.5, START.z - 4.5, 5, 4, -Math.PI / 4);
+  sandbagWall(START.x + 1.5, START.z - 5.5, 3.5, 4, Math.PI / 2 - 0.6);
+  sandbagWall(START.x + 5.5, START.z - 1.5, 3.5, 4, Math.PI / 2 - 0.95);
+
+  // ---- cover, scattered wherever there is room
+  const crates = (x, z) => {
+    for (let i = 0, n = 2 + (rng() < 0.5); i < n; i++) {
+      const s = R(0.85, 1.4), cx = x + R(-1.2, 1.2), cz = z + R(-1.2, 1.2), ry = R(0, 3);
+      block(mat.crate, s, s, s, cx, 0, cz, { ry });
+      if (i === 0 && rng() < 0.6) block(mat.crate, s * 0.7, s * 0.7, s * 0.7, cx, s, cz, { ry: ry + 0.4 });
+    }
+  };
+  const barriers = (x, z) => { // a staggered line of concrete barriers
+    const ry = R(0, Math.PI), n = 3 + (rng() < 0.4);
+    for (let i = 0; i < n; i++) {
+      const along = (i - (n - 1) / 2) * 3.15, bend = (i % 2) * 0.9;
+      block(mat.wall, 3, 0.95, 0.6, x + Math.cos(ry) * along + Math.sin(ry) * bend, 0, z - Math.sin(ry) * along + Math.cos(ry) * bend, { ry, tile: 2 });
+    }
+  };
+  const ruin = (x, z) => { // a broken length of wall, with a stub beside it
+    const ry = R(0, Math.PI), len = R(3.5, 5.5), h = R(1.5, 2.6);
+    block(mat.house, len, h, 0.45, x, 0, z, { ry, tile: 2 });
+    block(mat.house, 0.9, h * 0.55, 0.45, x + Math.cos(ry) * (len / 2 + 1.1), 0, z - Math.sin(ry) * (len / 2 + 1.1), { ry, tile: 2 });
+  };
+  const containers = (x, z) => {
+    const ry = R(0, Math.PI);
+    block(rng() < 0.5 ? mat.metal : mat.rust, 7, 2.7, 2.6, x, 0, z, { ry });
+    if (rng() < 0.5) block(mat.metal, 7, 2.7, 2.6, x + Math.sin(ry) * 3.2, 0, z + Math.cos(ry) * 3.2, { ry });
+  };
+  const nest = (x, z) => sandbagWall(x, z, R(4, 5.5), 4 + (rng() < 0.4), R(0, Math.PI));
+  const drums = (x, z) => (rng() < 0.5 ? barrelStack(x, z) : (barrel(x, z, mat.rust), barrel(x + 0.85, z + 0.2, mat.metal)));
+  const kinds = [[nest, 3.2], [crates, 2.6], [barriers, 5.2], [ruin, 4], [crates, 2.6], [containers, 5.6], [drums, 1.8], [barriers, 5.2], [ruin, 4], [nest, 3.2]];
+  let placed = 0;
+  for (let attempt = 0; attempt < 700 && placed < 56; attempt++) {
+    const [make, r] = kinds[placed % kinds.length];
+    const x = R(-HALF + 4, HALF - 4), z = R(-HALF + 4, HALF - 4);
+    if (!clear(x, z, r)) continue;
+    make(x, z);
+    placed++;
+  }
+}
+
 {
   // A sphere squared off into a pillow shape.
   const geo = new THREE.SphereGeometry(1, 16, 12);
@@ -665,7 +1027,7 @@ for (const [x, y, z, ry, m] of [[-17, 0, -14, 0.5, mat.metal], [18, 0, 12, -1.2,
 // Distant mesas outside the walls, softened by the fog.
 for (let i = 0; i < 26; i++) {
   const angle = (i / 26) * Math.PI * 2 + between(-0.1, 0.1);
-  const dist = between(120, 190), h = between(14, 40), r = between(12, 28);
+  const dist = between(135, 205), h = between(14, 40), r = between(12, 28);
   const mesa = add(new THREE.CylinderGeometry(r * 0.55, r, h, 7), mat.rock,
     Math.sin(angle) * dist, h / 2 - 1, Math.cos(angle) * dist, between(0, 6));
   mesa.castShadow = mesa.receiveShadow = false;
@@ -673,25 +1035,28 @@ for (let i = 0; i < 26; i++) {
 
 // Ankle-high stones, small enough to walk over.
 const pebble = new THREE.DodecahedronGeometry(1);
-for (let i = 0; i < 60; i++) {
-  const angle = between(0, Math.PI * 2), dist = between(4, 26), s = between(0.04, 0.14);
+for (let i = 0; i < 150; i++) {
+  const angle = between(0, Math.PI * 2), dist = between(4, 45), s = between(0.04, 0.14);
   add(pebble, mat.rock, Math.sin(angle) * dist, s * 0.4, Math.cos(angle) * dist, between(0, 6)).scale.set(s, s * 0.65, s);
 }
 
 // ---------------------------------------------------------------- pointer-lock look controls
-const SENSITIVITY = 0.0022;                           // radians per mouse count
+const SENSITIVITY = 0.0022;                           // radians per mouse count, before the player's own multiplier
+let sensitivity = 1;                                  // that multiplier (the menu slider)
 const PITCH_LIMIT = THREE.MathUtils.degToRad(85);     // stops short of straight up/down
-let yaw = 0, pitch = 0;
+let yaw = START.yaw, pitch = 0;
 // Recoil is an offset on top of where the mouse points, so it settles back to the player's aim.
 const recoil = { goal: 0, value: 0 };
+// How the body moves: head bob, a lean into strafes, a dip on landing, breathing.
+const feel = { phase: 0, walk: 0, sprint: 0, roll: 0, offsetX: 0, offsetY: 0, offsetZ: 0, land: 0, landSpeed: 0, clock: 0 };
 function aimCamera() {
-  camera.rotation.set(THREE.MathUtils.clamp(pitch + recoil.value, -PITCH_LIMIT, PITCH_LIMIT), yaw, 0);
+  camera.rotation.set(THREE.MathUtils.clamp(pitch + recoil.value, -PITCH_LIMIT, PITCH_LIMIT), yaw, feel.roll);
 }
 
 const isLocked = () => document.pointerLockElement === canvas;
 
 async function lockPointer() {
-  if (isLocked()) return;
+  if (isLocked() || isDead()) return; // the game-over buttons are the way back in
   try {
     // Raw input skips OS mouse acceleration where the browser supports it.
     await canvas.requestPointerLock({ unadjustedMovement: true });
@@ -701,20 +1066,20 @@ async function lockPointer() {
   }
 }
 // Browsers refuse to re-lock for about a second after Esc.
-function showLockError() { promptEl.textContent = 'Click again to deploy'; }
+function showLockError() { promptEl.textContent = 'Click again to deploy'; document.getElementById('pause-note').textContent = 'The browser needs a moment — click Resume again'; }
 
 canvas.addEventListener('click', lockPointer);
 document.addEventListener('pointerlockerror', showLockError);
 document.addEventListener('pointerlockchange', () => {
   document.body.classList.toggle('locked', isLocked());
-  if (!isLocked()) promptEl.textContent = isDead() ? 'You were killed — click to redeploy' : 'Paused — click to resume';
+  if (!isLocked()) promptEl.textContent = isDead() ? 'You were killed — click to redeploy' : 'Click to deploy';
 });
 
 document.addEventListener('mousemove', e => {
   if (!isLocked()) return;
   const zoom = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2));
-  yaw -= e.movementX * SENSITIVITY * zoom;
-  pitch = THREE.MathUtils.clamp(pitch - e.movementY * SENSITIVITY * zoom, -PITCH_LIMIT, PITCH_LIMIT);
+  yaw -= e.movementX * SENSITIVITY * sensitivity * zoom;
+  pitch = THREE.MathUtils.clamp(pitch - e.movementY * SENSITIVITY * sensitivity * zoom, -PITCH_LIMIT, PITCH_LIMIT);
   aimCamera();
 });
 
@@ -757,7 +1122,9 @@ const MOVE = {
   standEye: 1.7, crouchEye: 1.05,
   radius: 0.35, stepHeight: 0.4,          // body radius, tallest ledge walked up without jumping
 };
-const player = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, eye: MOVE.standEye, stepOffset: 0, grounded: true };
+const player = { x: START.x, y: 0, z: START.z, vx: 0, vy: 0, vz: 0, eye: MOVE.standEye, stepOffset: 0, grounded: true };
+camera.position.set(START.x, MOVE.standEye, START.z);
+aimCamera();
 
 // How far a circle (the player by default) overlaps a collider, and which way to push out. Null if clear.
 function overlap(c, x = player.x, z = player.z, radius = MOVE.radius) {
@@ -879,10 +1246,33 @@ function step(dt) {
 }
 
 // Split long frames into small steps, so jumps and collisions behave the same at any frame rate.
+function feelStep(dt) {
+  const ease = k => 1 - Math.exp(-k * dt);
+  const speed = player.grounded ? Math.hypot(player.vx, player.vz) : 0;
+  feel.walk += (Math.min(1, speed / MOVE.walk) - feel.walk) * ease(9);
+  feel.sprint += ((player.sprinting ? 1 : 0) - feel.sprint) * ease(7);
+  feel.phase += speed * dt * (player.crouching ? 3.2 : 3.9); // a footfall about every 0.8 m
+  feel.clock += dt;
+  const amp = feel.walk * (player.crouching ? 0.55 : 1) * (1 + feel.sprint * 0.7);
+  // Landing is a spring the impact kicks downward, which then rings out.
+  feel.landSpeed += (-170 * feel.land - 17 * feel.landSpeed) * dt;
+  feel.land += feel.landSpeed * dt;
+  const breath = Math.sin(feel.clock * 1.5) * 0.0018 * (1 - feel.walk);
+  const sideSpeed = player.vx * Math.cos(yaw) - player.vz * Math.sin(yaw); // along the view's right
+  feel.roll += (-sideSpeed * 0.0035 + Math.sin(feel.phase) * 0.004 * amp - feel.roll) * ease(8);
+  const sideBob = Math.sin(feel.phase) * 0.014 * amp;
+  feel.offsetY = Math.sin(feel.phase * 2) * 0.026 * amp + breath + feel.land;
+  feel.offsetX = Math.cos(yaw) * sideBob;
+  feel.offsetZ = -Math.sin(yaw) * sideBob;
+}
+
 function update(dt) {
+  const wasGrounded = player.grounded, fall = -player.vy;
   const steps = Math.ceil(dt / (1 / 120));
   for (let i = 0; i < steps; i++) step(dt / steps);
-  camera.position.set(player.x, player.y + player.eye + player.stepOffset, player.z);
+  if (!wasGrounded && player.grounded && fall > 2.5) feel.landSpeed = -Math.min(1.6, fall * 0.3);
+  feelStep(dt);
+  camera.position.set(player.x + feel.offsetX, player.y + player.eye + player.stepOffset + feel.offsetY, player.z + feel.offsetZ);
 }
 
 // ---------------------------------------------------------------- weapon stats
@@ -890,12 +1280,12 @@ function update(dt) {
 // climb: camera kick up, degrees. push: how far the model jumps back, metres. tilt: its muzzle rise, radians.
 // flash: muzzle flash size, metres.
 const WEAPONS = [
-  { id: 'pistol',  name: 'Pistol',       damage: 34,  interval: 0.17, clip: 12, reserve: 60,  reload: 1.1,  spread: 1.1, range: 120, climb: 1.1, push: 0.07, tilt: 0.24, flash: 0.15 },
-  { id: 'rifle',   name: 'Assault Rifle', damage: 26, interval: 0.1,  clip: 30, reserve: 150, reload: 2.2,  spread: 1.8, range: 200, auto: true, climb: 0.45, push: 0.045, tilt: 0.06, flash: 0.17 },
-  // Pellets each do `damage`.
-  { id: 'shotgun', name: 'Pump Shotgun', damage: 14,  interval: 0.9,  clip: 6,  reserve: 30,  reload: 2.8,  spread: 4.5, range: 60, pellets: 8, climb: 3.2, push: 0.14, tilt: 0.3, flash: 0.3 },
+  { id: 'pistol',  name: 'Pistol',       damage: 34,  interval: 0.17, clip: 12, reserve: 60,  reload: 3.5,  spread: 1.1, range: 120, climb: 1.1, push: 0.07, tilt: 0.24, flash: 0.15 },
+  { id: 'rifle',   name: 'Assault Rifle', damage: 26, interval: 0.1,  clip: 30, reserve: 150, reload: 3.5,  spread: 1.8, range: 200, auto: true, climb: 0.45, push: 0.045, tilt: 0.06, flash: 0.17 },
+  // A heavy .45: slow, accurate and hard-hitting.
+  { id: 'kimber',  name: 'Kimber .45',   kind: 'Heavy pistol', damage: 72, interval: 0.4, clip: 7, reserve: 35, reload: 3.5, spread: 0.8, range: 160, climb: 2.3, push: 0.11, tilt: 0.3, flash: 0.22 },
   // `spread` is from the hip; `scopedSpread` is through the scope.
-  { id: 'sniper',  name: 'Sniper Rifle', damage: 150, interval: 1.4,  clip: 5,  reserve: 20,  reload: 3.0,  spread: 5,   range: 400, scopedSpread: 0.03, scopeFov: 18, climb: 4.5, push: 0.17, tilt: 0.2, flash: 0.26 },
+  { id: 'sniper',  name: 'Sniper Rifle', kind: 'Bolt action · scope', damage: 150, interval: 1.4,  clip: 5,  reserve: 20,  reload: 3.5,  spread: 5,   range: 400, scopedSpread: 0.03, scopeFov: 18, climb: 4.5, push: 0.17, tilt: 0.2, flash: 0.26 },
   { id: 'knife',   name: 'Knife',        damage: 55,  interval: 0.5,  clip: null, reserve: null, reload: 0, spread: 0,  range: 2, melee: true },
 ];
 // What perks have changed so far this run.
@@ -906,7 +1296,7 @@ const HEADSHOT_MULTIPLIER = 2.5; // damage to the head compared with anywhere el
 const DRAW_TIME = 0.35;   // raising a weapon after switching to it
 const HEAT_PER_SHOT = 0.12;  // automatic fire: reaches full build-up after about nine rounds
 const HEAT_BONUS = 0.5;      // extra recoil and kickback at full build-up (0.5 = +50%)
-const BASE_FOV = camera.fov;
+let BASE_FOV = camera.fov; // the player's field of view; the menu slider changes it
 
 const arsenal = WEAPONS.map(stats => ({ ...stats, ammo: stats.clip, spare: stats.reserve, cooldown: 0, burst: false }));
 const gun = { index: 0, drawing: DRAW_TIME, reloading: 0, trigger: false, buffered: 0, scoped: false, push: { goal: 0, value: 0 }, heat: 0, flash: 0, flashNew: false, swing: 0, sinceShot: 99 };
@@ -916,7 +1306,8 @@ const current = () => arsenal[gun.index];
 // Drawn in their own scene on top of the world, so a barrel never pokes through a wall.
 const viewScene = new THREE.Scene();
 const viewCamera = new THREE.PerspectiveCamera(55, camera.aspect, 0.01, 10);
-viewScene.add(new THREE.HemisphereLight('#c8d4f4', '#8a6a48', 2.4));
+const viewHemi = new THREE.HemisphereLight('#c8d4f4', '#8a6a48', 2.4);
+viewScene.add(viewHemi);
 const viewSun = new THREE.DirectionalLight('#ffd3a0', 2.2);
 viewSun.position.set(-1, 1.5, 0.3);
 viewScene.add(viewSun);
@@ -966,16 +1357,6 @@ const MODELS = {
     hand(g, -0.01, -0.07, -0.3);
     return { muzzle: [0, 0.012, -0.65] };
   },
-  shotgun(g) {
-    slabAt(g, steel, 0.07, 0.09, 0.26, 0, 0, 0);
-    tube(g, steel, 0.024, 0.5, 0, 0.025, -0.38);
-    tube(g, steel, 0.019, 0.42, 0, -0.025, -0.34);
-    const pump = tube(g, stockWood, 0.037, 0.17, 0, -0.025, -0.34);
-    slabAt(g, stockWood, 0.055, 0.09, 0.28, 0, -0.045, 0.25, 0.18);
-    hand(g, 0, -0.08, 0.1);
-    hand(g, -0.01, -0.08, -0.33);
-    return { muzzle: [0, 0.025, -0.65], cycle: pump, travel: 0.12 };
-  },
   sniper(g) {
     slabAt(g, olive, 0.07, 0.09, 0.42, 0, -0.01, -0.03);
     tube(g, steel, 0.018, 0.5, 0, 0.01, -0.48);
@@ -999,6 +1380,8 @@ const MODELS = {
     return { muzzle: null };
   },
 };
+
+MODELS.kimber = g => MODELS.pistol(g); // stand-in until the real model arrives
 
 const views = arsenal.map(w => {
   const group = new THREE.Group();
@@ -1047,7 +1430,7 @@ const targetPaint = canvasTexture(256, (ctx, s) => {
     ctx.beginPath(); ctx.arc(s / 2, s / 2, r * 22, 0, Math.PI * 2); ctx.fill();
   }
 });
-const targets = [[-2.5, -5], [3, -15], [-3, -22], [14, -2], [-12, 8], [0, 23]].map(([x, z]) => {
+const targets = [[-2.5, -5], [3, -15], [-3, -22], [14, -2], [-12, 8], [0, 23], [-30, -8], [30, -10], [-12, 34], [20, 36], [-24, -38]].map(([x, z]) => {
   const group = new THREE.Group();
   group.position.set(x, 0, z);
   group.rotation.y = Math.atan2(-x, -z); // face the middle of the yard
@@ -1072,6 +1455,8 @@ const targets = [[-2.5, -5], [3, -15], [-3, -22], [14, -2], [-12, 8], [0, 23]].m
 
 function damageTarget(target, amount) {
   target.health -= amount;
+  target.flinch = Math.min(1, (target.flinch ?? 0) + 0.8); // jolts when hit
+  target.flinchSide = Math.random() < 0.5 ? -1 : 1;
   if (target.health > 0) return false;
   target.down = target.respawn ?? 3; // seconds before it stands back up
   target.collider.top = 0;           // something lying down is not in the way
@@ -1235,7 +1620,7 @@ function resetHostile(h, { health = HOSTILE.health, accuracy = 1, fireRate = 1, 
     speed: 0, stride: 0, swing: 0, clock: Math.random() * 10,
     seesPlayer: false, closing: false, seekTime: 0, path: [], repath: 0, stuck: 0, hunting: false, restless: 3,
     strafeDir: Math.random() < 0.5 ? -1 : 1, strafeTime: 1, aim: 0, point: 0, sideways: 0,
-    fireTimer: 0, flashTime: 0, deadFor: 0, gone: false, fallSign: -1,
+    fireTimer: 0, flashTime: 0, deadFor: 0, gone: false, fallSign: -1, flinch: 0, flinchSide: 1,
   });
   h.group.position.set(h.home.x, 0, h.home.y);
   h.group.rotation.y = h.facing;
@@ -1244,6 +1629,10 @@ function resetHostile(h, { health = HOSTILE.health, accuracy = 1, fireRate = 1, 
   h.collider.top = HOSTILE.height;
   h.body.rotation.x = 0;
   h.body.position.y = 0;
+  h.torso.rotation.set(0, 0, 0);
+  h.torso.position.set(0, 0, 0);
+  h.head.rotation.set(0, 0, 0);
+  for (const joint of [...h.arms, ...h.legs, ...(h.knees ?? []), ...(h.elbows ?? [])]) joint.rotation.set(0, 0, 0);
   scene.add(h.group); // back, if it had been removed
 }
 
@@ -1255,21 +1644,31 @@ function retireHostile(h) {
   scene.remove(h.group);
 }
 
-// Death: topple over, lie a moment, sink into the sand, then leave the scene.
-const DEATH = { topple: 0.6, sinkAt: 1.3, sinkTime: 1.2 };
+// Death: the knees buckle, the body topples, lies a moment, sinks into the sand, then leaves the scene.
+const DEATH = { buckle: 0.3, topple: 0.7, sinkAt: 1.5, sinkTime: 1.2 };
 function updateDeath(h, dt) {
   if (h.gone) return;
   h.deadFor += dt;
-  const fallen = Math.min(1, h.deadFor / DEATH.topple) ** 2; // speeds up as it falls
+  const buckle = Math.min(1, h.deadFor / DEATH.buckle);
+  const fallen = THREE.MathUtils.clamp((h.deadFor - 0.12) / DEATH.topple, 0, 1) ** 2; // speeds up as it falls
   const sunk = THREE.MathUtils.clamp((h.deadFor - DEATH.sinkAt) / DEATH.sinkTime, 0, 1);
   h.body.rotation.x = h.fallSign * (Math.PI / 2) * fallen;
-  h.body.position.y = 0.18 * fallen - 0.7 * sunk;
-  // Limbs go slack.
-  const k = 1 - Math.exp(-7 * dt);
-  [[h.arms[0], -0.2, -0.7], [h.arms[1], -0.2, 0.7], [h.legs[0], 0, -0.16], [h.legs[1], 0, 0.16]].forEach(([joint, x, z]) => {
+  h.body.position.y = -0.34 * buckle * (1 - fallen) + 0.18 * fallen - 0.7 * sunk;
+  h.torso.rotation.set(-h.fallSign * 0.25 * buckle * (1 - fallen), h.flinchSide * 0.3 * buckle, 0);
+  h.torso.position.set(0, 0, 0);
+  h.head.rotation.set(-h.fallSign * 0.5 * fallen, 0, 0);
+  // Limbs go slack: knees fold first, then everything flops.
+  const k = 1 - Math.exp(-8 * dt);
+  const pose = [
+    [h.arms[0], -0.2, -0.7], [h.arms[1], -0.2, 0.7], [h.legs[0], -0.9 * buckle * (1 - fallen), -0.16], [h.legs[1], -0.7 * buckle * (1 - fallen), 0.16],
+    [h.knees?.[0], 1.5 * buckle * (1 - fallen * 0.6), 0], [h.knees?.[1], 1.2 * buckle * (1 - fallen * 0.6), 0],
+    [h.elbows?.[0], -0.4, 0], [h.elbows?.[1], -0.3, 0],
+  ];
+  for (const [joint, x, z] of pose) {
+    if (!joint) continue;
     joint.rotation.x += (x - joint.rotation.x) * k;
     joint.rotation.z += (z - joint.rotation.z) * k;
-  });
+  }
   if (h.deadFor >= DEATH.sinkAt + DEATH.sinkTime) {
     h.gone = true;
     scene.remove(h.group);
@@ -1293,11 +1692,20 @@ function animateHostile(h, moved, dt) {
   const target = Math.min(0.8, h.speed * 0.42); // swing angle in radians
   h.swing += (target - h.swing) * (1 - Math.exp(-10 * dt));
   const s = Math.sin(h.stride) * h.swing;
+  const c = Math.cos(h.stride) * h.swing;
+  const gait = h.swing / 0.8; // 0 standing, 1 at a run
   const breathe = Math.sin(h.clock * 1.8);
+  h.flinch *= Math.exp(-7 * dt);
+  const f = h.flinch > 0.01 ? h.flinch : 0;
 
   const forward = 1 - h.sideways;
   h.legs[0].rotation.set(s * forward, 0, s * h.sideways * 0.6);
   h.legs[1].rotation.set(-s * forward, 0, -s * h.sideways * 0.6);
+  // Each knee folds while its leg swings forward, and straightens as the foot plants.
+  if (h.knees) {
+    h.knees[0].rotation.x = 0.05 + Math.max(0, -c) * 1.5 + gait * 0.1;
+    h.knees[1].rotation.x = 0.05 + Math.max(0, c) * 1.5 + gait * 0.1;
+  }
 
   // 0 = rifle low and relaxed (patrol), 1 = shouldered and pointed at the player (attack).
   const raise = h.state === 'attack' ? 1 : h.state === 'seek' ? 0.55 : 0;
@@ -1305,23 +1713,37 @@ function animateHostile(h, moved, dt) {
   const mix = THREE.MathUtils.lerp;
   const rise = h.state === 'attack'
     ? Math.atan2(camera.position.y - 1.45, Math.hypot(player.x - h.group.position.x, player.z - h.group.position.z)) : 0;
-  h.arms[1].rotation.set(mix(s * 0.9, -1.35 - rise, h.aim), 0, mix(0.06 + breathe * 0.012, -0.85, h.aim)); // left
-  h.arms[0].rotation.set(mix(-0.12 - s * 0.35, -1.4 - rise, h.aim), 0, mix(-0.06 - breathe * 0.012, 0.08, h.aim)); // right, holds the rifle
+  // Opposite arm to opposite leg, the way people really walk.
+  h.arms[1].rotation.set(mix(-s * 0.8, -1.35 - rise, h.aim), 0, mix(0.06 + breathe * 0.012, -0.85, h.aim)); // left
+  h.arms[0].rotation.set(mix(-0.12 + s * 0.3, -1.4 - rise, h.aim), 0, mix(-0.06 - breathe * 0.012, 0.08, h.aim)); // right, holds the rifle
+  if (h.elbows) {
+    h.elbows[0].rotation.x = mix(-(0.45 + Math.max(0, -s) * 0.3), -0.5, h.aim);
+    h.elbows[1].rotation.x = mix(-(0.25 + Math.max(0, s) * 0.8 * (0.4 + gait)), -1.0, h.aim);
+  }
   // While attacking, the barrel itself swings onto the player and stays there.
   h.point += ((h.state === 'attack' ? 1 : 0) - h.point) * (1 - Math.exp(-9 * dt));
-  h.rifle.rotation.set(mix(0.75, 1.4, h.aim), 0, 0);
+  h.rifle.rotation.set(mix(0.75, 1.4, h.aim) - (h.elbows ? h.elbows[0].rotation.x : 0), 0, 0);
   if (h.point > 0.001) {
     h.group.updateMatrixWorld(true);
     h.rifle.getWorldPosition(gripAt);
     const dx = h.lastSeen.x - gripAt.x, dz = h.lastSeen.y - gripAt.z;
     aimEuler.set(Math.atan2(gripAt.y - (camera.position.y - 0.55), Math.hypot(dx, dz)), Math.atan2(dx, dz), 0);
     aimQuat.setFromEuler(aimEuler);
-    h.arms[0].getWorldQuaternion(armQuat).invert();
+    h.rifle.parent.getWorldQuaternion(armQuat).invert();
     h.rifle.quaternion.slerp(armQuat.multiply(aimQuat), h.point);
   }
-  h.torso.position.y = breathe * 0.008 + Math.abs(Math.cos(h.stride)) * h.swing * 0.04;
-  // Looks around only while standing at ease.
-  h.head.rotation.y = Math.sin(h.clock * 0.55) * 0.55 * Math.max(0, 1 - h.speed) * (1 - h.aim);
+
+  // The trunk leans into a run, twists against the hips, and bobs with each footfall. It pivots at the hips.
+  const lean = gait * 0.17 + (h.state === 'attack' ? 0.05 : 0) - f * 0.22;
+  const twist = s * 0.2 * forward + f * 0.2 * h.flinchSide;
+  h.torso.rotation.set(lean, twist, Math.sin(h.stride) * h.swing * 0.05 * h.sideways);
+  h.torso.position.set(0, breathe * 0.008 + Math.abs(c) * 0.045 * gait + 0.92 * (1 - Math.cos(lean)), -0.92 * Math.sin(lean));
+  // The head stays level and looks ahead; it only looks around while standing at ease.
+  h.head.rotation.set(-lean * 0.8 - f * 0.3, Math.sin(h.clock * 0.55) * 0.55 * Math.max(0, 1 - h.speed) * (1 - h.aim) - twist * 0.6, 0);
+  if (f) { // a hit throws the arms out a little
+    h.arms[0].rotation.z -= f * 0.25;
+    h.arms[1].rotation.z += f * 0.25;
+  }
 }
 
 function updateHostiles(dt) {
@@ -1374,9 +1796,14 @@ function buildGrid() {
   const moving = new Set(hostiles.map(h => h.collider));
   const solids = colliders.filter(c => !moving.has(c) && c.top > 0.2 && c.bottom < HOSTILE.height);
   blocked = new Uint8Array(GRID * GRID);
-  for (let j = 0; j < GRID; j++) {
-    for (let i = 0; i < GRID; i++) {
-      blocked[j * GRID + i] = solids.some(c => overlap(c, cellCentre(i), cellCentre(j), HOSTILE.radius + 0.05)) ? 1 : 0;
+  const reach = HOSTILE.radius + 0.05;
+  for (const c of solids) { // only the cells near each solid need testing
+    const rx = (c.r ?? (Math.abs(c.cos) * c.hw + Math.abs(c.sin) * c.hd)) + reach;
+    const rz = (c.r ?? (Math.abs(c.sin) * c.hw + Math.abs(c.cos) * c.hd)) + reach;
+    for (let j = cellOf(c.z - rz); j <= cellOf(c.z + rz); j++) {
+      for (let i = cellOf(c.x - rx); i <= cellOf(c.x + rx); i++) {
+        if (!blocked[j * GRID + i] && overlap(c, cellCentre(i), cellCentre(j), reach)) blocked[j * GRID + i] = 1;
+      }
     }
   }
 }
@@ -1830,6 +2257,7 @@ function trace(w) {
   for (const t of standing) t.group.updateMatrixWorld(true);
   const hittable = worldMeshes.concat(...standing.map(t => t.meshes));
   const dealt = new Map();
+  if (!w.melee) stats.shots++;
   const cone = Math.tan(THREE.MathUtils.degToRad(spreadOf(w)));
   if (!w.melee) muzzleInWorld(muzzle);
 
@@ -1868,6 +2296,7 @@ function trace(w) {
     }
   }
 
+  if (!w.melee && [...dealt.keys()].some(t => t.name)) stats.hits++; // a blast counts once, however many pellets landed
   if (dealt.size) {
     let killed = false, headHit = false;
     for (const [target, tally] of dealt) {
@@ -2023,6 +2452,26 @@ function muzzleInView(v, out) {
   return v.marker ? v.marker.getWorldPosition(out) : v.group.localToWorld(out.set(...v.muzzle));
 }
 
+// The held weapon trails behind a turning view, bobs with each step and drops when sprinting.
+const sway = { x: 0, y: 0, lastYaw: 0, lastPitch: 0, last: performance.now() };
+function weaponFeel(v) {
+  const now = performance.now(), dt = THREE.MathUtils.clamp((now - sway.last) / 1000, 0.001, 0.05);
+  sway.last = now;
+  const dyaw = Math.atan2(Math.sin(yaw - sway.lastYaw), Math.cos(yaw - sway.lastYaw)), dpitch = pitch - sway.lastPitch;
+  sway.lastYaw = yaw;
+  sway.lastPitch = pitch;
+  const k = 1 - Math.exp(-12 * dt), limit = 0.08;
+  sway.x += (THREE.MathUtils.clamp(dyaw / dt * 0.012, -limit, limit) - sway.x) * k;
+  sway.y += (THREE.MathUtils.clamp(-dpitch / dt * 0.012, -limit, limit) - sway.y) * k;
+  const gait = feel.walk * (1 + feel.sprint * 0.6);
+  const g = v.group;
+  g.position.x += sway.x + Math.sin(feel.phase) * 0.009 * gait;
+  g.position.y += sway.y + Math.sin(feel.phase * 2) * 0.011 * gait - feel.sprint * 0.04 + feel.land * 0.8 + Math.sin(feel.clock * 1.5) * 0.0012;
+  g.rotation.x += sway.y * 0.9 - feel.sprint * 0.18;
+  g.rotation.y += sway.x * 1.1 - feel.sprint * 0.12;
+  g.rotation.z += Math.sin(feel.phase) * 0.015 * gait - sway.x * 0.5;
+}
+
 // Pose the visible model from the weapon state.
 function poseWeapon() {
   const w = current();
@@ -2039,15 +2488,29 @@ function poseWeapon() {
       shot: gun.sinceShot,
       clock: performance.now() / 1000,
       empty: w.ammo === 0,
+      swing: gun.swing,
     }));
     // Only the recoil is added on top; the model is already placed relative to the eye.
-    v.group.position.set(0, push * w.push * 0.1, push * w.push);
-    v.group.rotation.set(push * w.tilt * 0.25, 0, 0);
+    v.group.position.set(0, push * (w.push ?? 0) * 0.1, push * (w.push ?? 0));
+    v.group.rotation.set(push * (w.tilt ?? 0) * 0.25, 0, 0);
+    if (v.trim) { // the pack's own hold is crooked; turn it about the grip so the barrel points down the sights
+      const r = v.group.rotation, p = v.trim.pivot;
+      r.set(r.x + v.trim.x, r.y + v.trim.y, r.z + v.trim.z);
+      const moved = p.clone().applyEuler(r);
+      v.group.position.add(p).sub(moved).add(v.trim.shift);
+    }
+    if (w.melee) { // the slash sweeps across and back
+      v.group.position.x -= swing * 0.07;
+      v.group.position.z -= swing * 0.14;
+      v.group.rotation.y += swing * 0.45;
+      v.group.rotation.z -= swing * 0.35;
+    }
   } else v.group.position.set(
     0.19 - swing * 0.2,
     -0.18 - draw * 0.35 - reload * 0.12 + swing * 0.05 + push * (w.push ?? 0) * 0.15,
     -0.55 + push * (w.push ?? 0) - swing * 0.22);
   if (!v.animate) v.group.rotation.set(push * (w.tilt ?? 0) - reload * 0.5 - draw * 0.6, 0.12 + swing * 0.7, reload * 0.5 + swing * 0.5);
+  weaponFeel(v);
 
   if (v.cycle) {
     // Pump and bolt work during the pause after a shot; the pistol slide snaps with the recoil.
@@ -2100,7 +2563,7 @@ const $ = id => document.getElementById(id);
 const ICONS = {
   pistol: '<path d="M14 6h34v9H33l-4 3-3 12H16l3-13-5-2z"/>',
   rifle: '<path d="M2 12l13-2h25V8h8v3h14v3H46v4h-6l5 11h-8l-6-11h-5l-3 8h-6l2-8-4-1-13 5z"/>',
-  shotgun: '<path d="M2 18l15-8h18v-1h27v4H36v1h20v3H36v3H23l-4 1-15 8z"/>',
+  kimber: '<path d="M6 7h46v10H35l-3 3-3 11H19l3-13-4-1H6z"/>',
   sniper: '<path d="M2 15l14-2h8v-2h-3V5h4v2h13V5h5v7h19v3H43v3H30l-2 7h-6l1-7-5 1-15 6z"/>',
   knife: '<path d="M8 14h16v-3h3v3l24-1 9 1-9 6H27v3h-3v-3H8z"/>',
 };
@@ -2269,19 +2732,34 @@ function updateHostileFlash(h, dt) {
 
 // ---------------------------------------------------------------- player health
 const MAX_HEALTH = 100;
+const MAX_ARMOR = 100;
+const ARMOR_ABSORB = 0.6; // share of each hit armor takes, while it lasts
 let health = MAX_HEALTH, maxHealth = MAX_HEALTH, armor = 0, grace = FIRE.grace, hurtTimer = 0;
 const isDead = () => health <= 0;
 
+const hpLow = new THREE.Color('#ff3b24'), hpMid = new THREE.Color('#ffb347'), hpFull = new THREE.Color('#7ddc4a'), hpTint = new THREE.Color();
 function renderHealth() {
-  const el = document.querySelector('#health .num');
-  el.textContent = health;
-  el.parentElement.classList.toggle('low', health <= maxHealth * 0.3);
-  document.getElementById('armor').textContent = armor ? `Armor ${armor}` : '';
+  const ratio = THREE.MathUtils.clamp(health / maxHealth, 0, 1);
+  const panel = $('health');
+  panel.querySelector('.num').textContent = health;
+  $('hp-max').textContent = ` / ${maxHealth}`;
+  panel.classList.toggle('low', ratio <= 0.3);
+  // Green while healthy, through amber, to red below a third.
+  hpTint.copy(ratio > 0.5 ? hpFull.clone().lerp(hpMid, (1 - ratio) * 2 * 0.5) : hpMid.clone().lerp(hpLow, THREE.MathUtils.clamp(1 - (ratio - 0.15) / 0.35, 0, 1)));
+  const bar = $('hp-bar');
+  bar.style.setProperty('--tint', `#${hpTint.getHexString()}`);
+  bar.style.setProperty('--v', ratio);
+  bar.firstElementChild.style.setProperty('--v', ratio); // the pale trail follows after a pause
+  $('armor-num').textContent = armor;
+  const armorRatio = armor / MAX_ARMOR;
+  const armorBar = $('armor-bar');
+  armorBar.style.setProperty('--v', armorRatio);
+  armorBar.firstElementChild.style.setProperty('--v', armorRatio);
 }
 
 function damagePlayer(amount) {
   if (isDead()) return;
-  const absorbed = Math.min(armor, amount); // armor goes first
+  const absorbed = Math.min(armor, Math.round(amount * ARMOR_ABSORB)); // armor takes its share first
   armor -= absorbed;
   health = Math.max(0, health - (amount - absorbed));
   renderHealth();
@@ -2293,38 +2771,64 @@ function damagePlayer(amount) {
     releaseKeys();
     releaseTrigger();
     gun.scoped = false;
-    document.exitPointerLock(); // brings up the menu
+    document.exitPointerLock(); // frees the cursor for the buttons
+    endRun();
   }
 }
 
 // Everything back to how it was at the start.
 function redeploy() {
+  document.body.classList.remove('dead', 'scoped', 'inrun');
+  stats.kills = stats.shots = stats.hits = 0;
   resetPerks();
+  clearPickups();
+  fieldTimer = 10;
+  runTime = 0;
+  renderClock();
   health = maxHealth;
   grace = FIRE.grace;
   renderHealth();
-  Object.assign(player, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, eye: MOVE.standEye, stepOffset: 0, grounded: true });
-  yaw = pitch = recoil.goal = recoil.value = 0;
+  Object.assign(player, { x: START.x, y: 0, z: START.z, vx: 0, vy: 0, vz: 0, eye: MOVE.standEye, stepOffset: 0, grounded: true });
+  yaw = START.yaw;
+  pitch = recoil.goal = recoil.value = 0;
   aimCamera();
-  camera.position.set(0, MOVE.standEye, 0);
+  camera.position.set(START.x, MOVE.standEye, START.z);
   for (const w of arsenal) Object.assign(w, { ammo: w.clip, spare: w.reserve, cooldown: 0, burst: false });
   Object.assign(gun, { index: 0, drawing: DRAW_TIME, reloading: 0, buffered: 0, scoped: false, heat: 0, flash: 0, swing: 0, sinceShot: 99 });
   gun.push.goal = gun.push.value = 0;
+  gun.trigger = false;
+  camera.fov = BASE_FOV; // out of the scope
+  camera.updateProjectionMatrix();
+  for (const mark of scorches) scene.remove(mark);
+  scorches.length = 0;
+  nextScorch = 0;
+  for (const id of ['hurt', 'hitmarker']) $(id).classList.remove('show', 'head', 'kill');
   resetWaves();
   score = 0;
+  cash = 0;
   renderScore();
+  renderCash();
   $('killfeed').replaceChildren();
   for (const t of targets) { t.health = 100; t.down = 0; t.collider.top = 1.82; t.pivot.rotation.x = 0; }
   for (const t of tracers) { t.active = false; t.streak.visible = t.tip.visible = t.path.visible = false; }
   renderAmmo();
   renderSlots();
+  renderC4();
 }
-document.addEventListener('pointerlockchange', () => { if (isLocked() && isDead()) redeploy(); });
 
 // ---------------------------------------------------------------- score and kill feed
 const SCORE = { kill: 100, headshot: 250 };
 const FEED_SECONDS = 4;
 let score = 0;
+// Money, earned alongside score.
+const CASH = { kill: 150, headshot: 100, wave: 600, crate: 50 };
+let cash = 0;
+function renderCash(gained) {
+  const el = $('cash');
+  el.querySelector('.num').textContent = '$' + cash.toLocaleString('en-US');
+  if (gained) { el.classList.remove('gain'); void el.offsetWidth; el.classList.add('gain'); }
+}
+function earn(amount) { cash += amount; renderCash(true); }
 
 function renderScore() {
   document.querySelector('#score .num').textContent = String(score).padStart(6, '0');
@@ -2347,7 +2851,10 @@ function feedLine(className, parts) {
 
 function registerKill(hostile, weapon, headshot) {
   const points = headshot ? SCORE.headshot : SCORE.kill;
+  stats.kills++;
   score += points;
+  const money = CASH.kill + (headshot ? CASH.headshot : 0);
+  earn(money);
   renderScore();
   // Fall away from whoever fired.
   const dx = player.x - hostile.group.position.x, dz = player.z - hostile.group.position.z;
@@ -2357,8 +2864,10 @@ function registerKill(hostile, weapon, headshot) {
     ['weapon', weapon.name],
     ...(headshot ? [['tag', 'Headshot']] : []),
     ['points', `+${points}`],
+    ['tag', `+$${money}`],
   ]);
   renderWave();
+  dropLoot(hostile);
 }
 
 // ---------------------------------------------------------------- waves
@@ -2369,10 +2878,10 @@ const WAVE = {
   delay: 3.0, delayStep: 0.25, minDelay: 0.8, // seconds between arrivals
   breather: 2.6,          // seconds from the last kill to the upgrade screen (the body finishes sinking)
   banner: 3,
-  keepAway: 10,           // never spawn closer to the player than this
+  keepAway: 18,           // never spawn closer to the player than this
 };
 // Around the edges of the compound.
-const SPAWNS = [[-6, -25.5], [24, -21], [25.5, -1], [10, 25.5], [-11, 25.5], [-25.5, 8]];
+const SPAWNS = SPAWN_SPOTS;
 
 // Everything that changes with the wave number. Each grows a little per wave, up to a ceiling.
 function waveStats(n) {
@@ -2439,7 +2948,8 @@ function updateWaves(dt) {
     // Nothing left of this wave (or the game has just begun).
     if (wave.number && wave.breather <= 0) {
       wave.breather = WAVE.breather;
-      feedLine('clear', [['tag', `Wave ${wave.number} cleared`]]);
+      earn(CASH.wave);
+      feedLine('clear', [['tag', `Wave ${wave.number} cleared`], ['points', `+$${CASH.wave}`]]);
       renderWave();
     } else if (!wave.number) {
       startWave(1);
@@ -2464,9 +2974,95 @@ function resetWaves() {
   renderWave();
 }
 
+// ---------------------------------------------------------------- C4
+// G plants a charge where you are looking; F sets off everything planted.
+const C4 = { start: 1, max: 6, radius: 7, damage: 260, selfDamage: 70, reach: 7 };
+const c4 = { count: C4.start, planted: [], blasts: [] };
+const c4Body = new THREE.MeshStandardMaterial({ color: '#6b6f4a', roughness: 0.7 });
+const c4Led = new THREE.MeshBasicMaterial({ color: '#ff2a1a' });
+const c4Wire = new THREE.MeshStandardMaterial({ color: '#d8c64a', roughness: 0.6 });
+
+function renderC4() {
+  $('c4-line').textContent = `C4 ×${c4.count}${c4.planted.length ? `  ·  ${c4.planted.length} planted (F)` : '  ·  G to plant'}`;
+}
+
+function plantC4() {
+  if (c4.count <= 0) return;
+  aim.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  raycaster.set(camera.position, aim);
+  raycaster.far = C4.reach;
+  const hit = raycaster.intersectObjects(worldMeshes, false)[0];
+  const spot = new THREE.Vector3();
+  if (hit) spot.copy(hit.point); else spot.copy(camera.position).addScaledVector(aim, C4.reach * 0.6);
+  const onTop = hit && hit.face && hit.face.normal.y > 0.7 && hit.object !== ground ? hit.point.y : 0;
+  spot.x = THREE.MathUtils.clamp(spot.x, -HALF + 1, HALF - 1);
+  spot.z = THREE.MathUtils.clamp(spot.z, -HALF + 1, HALF - 1);
+  const mesh = new THREE.Group();
+  const box = (m, w, h, d, x, y, z) => { const o = part(mesh, new THREE.BoxGeometry(w, h, d), m, x, y, z); o.castShadow = true; return o; };
+  box(c4Body, 0.3, 0.09, 0.2, 0, 0.045, 0);
+  box(c4Wire, 0.2, 0.012, 0.012, 0, 0.096, 0.05);
+  const led = box(c4Led, 0.03, 0.03, 0.03, 0.1, 0.11, -0.05);
+  mesh.position.set(spot.x, onTop + 0.001, spot.z);
+  mesh.rotation.y = yaw;
+  scene.add(mesh);
+  c4.planted.push({ mesh, led, age: 0 });
+  c4.count--;
+  feedLine('pickup', [['tag', 'C4 planted'], ['points', `${c4.count} left`]]);
+  renderC4();
+}
+
+function detonateC4() {
+  if (!c4.planted.length) return;
+  for (const charge of c4.planted.splice(0)) {
+    const { x, z } = charge.mesh.position, y = charge.mesh.position.y;
+    scene.remove(charge.mesh);
+    const flash = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: '#ffa640', transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    flash.position.set(x, y + 0.6, z);
+    scene.add(flash);
+    c4.blasts.push({ flash, age: 0 });
+    const power = d => 1 - 0.7 * d / C4.radius;
+    for (const t of [...targets, ...hostiles]) {
+      if (t.down > 0) continue;
+      const d = Math.hypot(t.group.position.x - x, t.group.position.z - z);
+      if (d > C4.radius || Math.abs(t.group.position.y - y) > 4) continue;
+      if (damageTarget(t, C4.damage * power(d)) && t.name) registerKill(t, { name: 'C4' }, false);
+    }
+    const dp = Math.hypot(player.x - x, player.z - z);
+    if (dp < C4.radius) damagePlayer(Math.round(C4.selfDamage * power(dp)));
+    gun.push.goal += 0.3;
+  }
+  renderC4();
+}
+
+function updateC4(dt) {
+  for (const c of c4.planted) { c.age += dt; c.led.visible = Math.floor(c.age * 2) % 2 === 0; }
+  for (const b of [...c4.blasts]) {
+    b.age += dt;
+    const k = b.age / 0.45;
+    if (k >= 1) { scene.remove(b.flash); b.flash.geometry.dispose(); b.flash.material.dispose(); c4.blasts.splice(c4.blasts.indexOf(b), 1); continue; }
+    b.flash.scale.setScalar(0.6 + k * (C4.radius * 0.55));
+    b.flash.material.opacity = 0.9 * (1 - k) ** 1.5;
+  }
+}
+
+function resetC4() {
+  for (const c of c4.planted) scene.remove(c.mesh);
+  for (const b of c4.blasts) scene.remove(b.flash);
+  c4.planted.length = c4.blasts.length = 0;
+  c4.count = C4.start;
+  renderC4();
+}
+
+renderC4();
+
+document.addEventListener('keydown', e => {
+  if (!isLocked() || e.repeat || isDead() || wave.choosing) return;
+  if (e.code === 'KeyG') plantC4();
+  else if (e.code === 'KeyF') detonateC4();
+});
+
 // ---------------------------------------------------------------- perks
 // Offered between waves. Each lasts for the rest of the run; dying clears them all.
-const MAX_ARMOR = 150;
 const BOUNTY = 1500;
 const owned = {};                  // perk id -> times taken this run
 const percent = n => `${Math.round(n * 100)}%`;
@@ -2499,7 +3095,7 @@ const PERKS = [
       refillAmmo();
     } },
   { id: 'armor', name: 'Body Armor', when: () => armor < MAX_ARMOR,
-    text: () => `Armor ${armor} → ${Math.min(MAX_ARMOR, armor + 50)}. Takes hits before your health does`,
+    text: () => `Armor ${armor} → ${Math.min(MAX_ARMOR, armor + 50)}. Takes ${percent(ARMOR_ABSORB)} of each hit until it is gone`,
     apply: () => { armor = Math.min(MAX_ARMOR, armor + 50); } },
   { id: 'damage', name: 'Hollow Points', max: 4,
     text: () => `All weapon damage ${percent(boost.damage)} → ${percent(boost.damage + 0.15)}`,
@@ -2522,12 +3118,69 @@ function drawPerks() {
   return pool.slice(0, 3);
 }
 
-let offered = [], armedAt = 0;
+// ---------------------------------------------------------------- armory
+// Spend cash between waves. Every purchase raises that item's price for the rest of the visit.
+const ARMORY = [
+  { id: 'armor', name: 'Body Armor', base: 400,
+    text: () => `Armor ${armor} → ${Math.min(MAX_ARMOR, armor + 50)}`,
+    can: () => armor < MAX_ARMOR, why: 'Armor is full',
+    buy: () => { armor = Math.min(MAX_ARMOR, armor + 50); } },
+  { id: 'medkit', name: 'Medkit', base: 300,
+    text: () => `Health ${health} → ${Math.min(maxHealth, health + 60)}`,
+    can: () => health < maxHealth, why: 'Health is full',
+    buy: () => { health = Math.min(maxHealth, health + 60); } },
+  { id: 'ammo', name: 'Full Ammo Resupply', base: 500,
+    text: () => 'Every magazine and reserve filled',
+    can: () => arsenal.some(w => !w.melee && (w.spare < w.reserve || w.ammo < w.clip)), why: 'Ammo is full',
+    buy: () => { refillAmmo(); } },
+  { id: 'c4', name: 'C4 Charges', base: 350,
+    text: () => `+2 charges (${c4.count} → ${Math.min(C4.max, c4.count + 2)}). G plants, F detonates`,
+    can: () => c4.count < C4.max, why: `Carrying the maximum (${C4.max})`,
+    buy: () => { c4.count = Math.min(C4.max, c4.count + 2); } },
+];
+let bought = {}; // purchases this visit, by item id
+const round5 = n => Math.round(n / 5) * 5;
+const priceOf = item => round5(item.base * (1 + 0.08 * (wave.number - 1)) * (1 + 0.25 * (bought[item.id] ?? 0)));
+
+function renderArmory() {
+  $('armory-cash').textContent = '$' + cash.toLocaleString('en-US');
+  $('armory').replaceChildren(...ARMORY.map(item => {
+    const price = priceOf(item), useful = item.can(), affordable = cash >= price;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'buy';
+    btn.disabled = !useful || !affordable;
+    const note = !useful ? item.why : !affordable ? `Need $${(price - cash).toLocaleString('en-US')} more` : item.text();
+    for (const [tag, cls, text] of [['strong', '', item.name], ['div', 'price', '$' + price.toLocaleString('en-US')], ['span', '', note]]) {
+      const el = btn.appendChild(document.createElement(tag));
+      el.textContent = text;
+      if (cls) el.className = cls;
+    }
+    btn.addEventListener('click', () => buyItem(item));
+    return btn;
+  }));
+}
+
+function buyItem(item) {
+  if (!wave.choosing || performance.now() < armedAt) return;
+  const price = priceOf(item);
+  if (!item.can() || cash < price) return renderArmory();
+  cash -= price;
+  item.buy();
+  bought[item.id] = (bought[item.id] ?? 0) + 1;
+  renderCash();
+  renderHealth(); renderAmmo(); renderC4();
+  renderArmory(); // re-price, and grey out anything now out of reach
+}
+
+let offered = [], armedAt = 0, perkPicked = -1;
 const ARM_DELAY = 600; // ms, so a shot still being fired can't pick a card by accident
 
 function openPerks() {
   wave.choosing = true;
   offered = drawPerks();
+  perkPicked = -1;
+  bought = {};
   armedAt = performance.now() + ARM_DELAY;
   releaseKeys();
   releaseTrigger();
@@ -2543,6 +3196,9 @@ function openPerks() {
     card.addEventListener('click', () => choosePerk(i));
     return card;
   }));
+  $('upgrade-title').textContent = 'Free upgrade';
+  $('upgrade-hint').textContent = 'Pick one, free. Click a card or press 1 – 3';
+  renderArmory();
   document.body.classList.add('choosing');
   document.exitPointerLock(); // frees the cursor to click a card
 }
@@ -2551,22 +3207,37 @@ function closePerks() {
   wave.choosing = false;
   document.body.classList.remove('choosing');
   $('cards').replaceChildren();
+  $('armory').replaceChildren();
 }
 
 function choosePerk(i) {
   const perk = offered[i];
-  if (!wave.choosing || !perk || performance.now() < armedAt) return;
+  if (!wave.choosing || !perk || perkPicked >= 0 || performance.now() < armedAt) return;
   perk.apply();
   owned[perk.id] = (owned[perk.id] ?? 0) + 1;
-  closePerks();
-  if (gun.reloading > 0) gun.reloading = Math.min(gun.reloading, reloadTime(current()));
+  perkPicked = i;
+  [...$('cards').children].forEach((card, n) => { card.disabled = true; card.classList.add(n === i ? 'chosen' : 'off'); });
+  $('upgrade-title').textContent = `${perk.name} taken`;
+  $('upgrade-hint').textContent = 'Now spend your cash in the Armory, then deploy';
   renderHealth();
   renderAmmo();
   renderSlots();
   renderScore();
-  startWave(wave.number + 1);
-  lockPointer(); // the click or key press that chose is what allows this
+  renderArmory(); // the upgrade may have changed what is worth buying
 }
+
+// The next wave starts only when the player says so.
+function deploy() {
+  if (!wave.choosing || performance.now() < armedAt) return;
+  closePerks();
+  if (gun.reloading > 0) gun.reloading = Math.min(gun.reloading, reloadTime(current()));
+  renderHealth();
+  renderAmmo();
+  renderC4();
+  startWave(wave.number + 1);
+  lockPointer(); // the click is what allows this
+}
+$('deploy').addEventListener('click', deploy);
 
 document.addEventListener('keydown', e => {
   const key = /^(?:Digit|Numpad)([1-3])$/.exec(e.code);
@@ -2578,8 +3249,1142 @@ function resetPerks() {
   Object.assign(boost, { speed: 1, reload: 1, damage: 1 });
   maxHealth = MAX_HEALTH;
   armor = 0;
+  resetC4();
   arsenal.forEach((w, i) => { w.clip = WEAPONS[i].clip; w.reserve = WEAPONS[i].reserve; });
 }
+
+// ---------------------------------------------------------------- pickups
+// Loot crates. Every dead hostile drops one; a few more turn up around the field. Some drop from dead hostiles, others turn up around the field.
+const PICKUP = {
+  radius: 0.9,            // how close counts as walking over one
+  height: 0.95,           // hover height
+  life: 40, warn: 8,      // seconds before it vanishes, and how long it blinks first
+  cap: 14,                // most on the field at once
+  fieldMax: 2,            // most of the self-spawning kind
+  fieldEvery: [16, 28],   // seconds between those
+  healAmount: 25,         // flat, on roughly half of crates
+  healChance: 0.5,
+  ammoShare: 0.6,         // of the chosen weapon's reserve capacity
+};
+const pickups = [];
+let fieldTimer = 10;
+
+const lit = (color, emissive, intensity = 0.6) => new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: intensity, roughness: 0.5, metalness: 0.3 });
+const glow = (color, opacity) => new THREE.MeshBasicMaterial({
+  color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+});
+
+// A tiny glowing stand-in for each gun, lying along X, about the size of a forearm.
+function miniWeapon(id) {
+  const g = new THREE.Group();
+  const metal = lit('#9aa0aa', '#ffb347', 0.18), dark = lit('#4a4e57', '#ff9a2a', 0.16);
+  const box = (m, w, h, d, x, y, z) => part(g, new THREE.BoxGeometry(w, h, d), m, x, y, z);
+  const tube = (m, r, len, x, y, z) => { const t = part(g, new THREE.CylinderGeometry(r, r, len, 12), m, x, y, z); t.rotation.z = Math.PI / 2; return t; };
+  if (id === 'pistol' || id === 'kimber') {
+    const k = id === 'kimber' ? 1.15 : 1;
+    box(metal, 0.3 * k, 0.07, 0.05, 0.02, 0.05, 0);       // slide
+    box(dark, 0.26 * k, 0.04, 0.045, 0, 0.0, 0);          // frame
+    box(dark, 0.07, 0.17, 0.045, -0.09 * k, -0.08, 0).rotation.z = 0.22; // grip
+    box(metal, 0.03, 0.03, 0.03, 0.17 * k, 0.09, 0);      // front sight
+  } else if (id === 'sniper') {
+    box(metal, 0.62, 0.06, 0.05, 0, 0, 0);                // receiver and barrel
+    tube(dark, 0.017, 0.5, 0.5, 0, 0);
+    box(dark, 0.2, 0.09, 0.06, -0.42, -0.02, 0);          // stock
+    tube(metal, 0.04, 0.3, 0.02, 0.1, 0);                 // scope
+    box(dark, 0.05, 0.1, 0.04, -0.1, -0.09, 0);           // grip
+  } else {
+    box(metal, 0.46, 0.08, 0.05, 0, 0, 0);                // body
+    tube(dark, 0.016, 0.28, 0.35, 0.01, 0);               // barrel
+    box(dark, 0.18, 0.075, 0.05, -0.32, -0.015, 0);       // stock
+    box(dark, 0.06, 0.15, 0.04, 0.04, -0.11, 0).rotation.z = -0.12; // magazine
+    box(dark, 0.05, 0.1, 0.04, -0.1, -0.08, 0);           // grip
+    box(metal, 0.18, 0.03, 0.03, 0.05, 0.075, 0);         // sight rail
+  }
+  g.scale.setScalar(1.1);
+  return g;
+}
+
+const CRATE_SIZE = 0.55;
+// A wooden supply crate with a glowing weapon turning slowly above it.
+function buildLoot(weaponId, heals) {
+  const group = new THREE.Group();
+  const box = (m, w, h, d, x = 0, y = 0, z = 0) => part(group, new THREE.BoxGeometry(w, h, d), m, x, y, z);
+  const wood = new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.9 });
+  box(wood, CRATE_SIZE, CRATE_SIZE, CRATE_SIZE, 0, CRATE_SIZE / 2, 0);
+  const band = lit('#2a2c2f', '#ffb347', 0.15);
+  for (const z of [-1, 1]) box(band, CRATE_SIZE + 0.02, 0.05, 0.05, 0, CRATE_SIZE * 0.5, z * (CRATE_SIZE / 2 - 0.04));
+  box(band, 0.05, CRATE_SIZE + 0.02, 0.05, 0, CRATE_SIZE * 0.5, CRATE_SIZE / 2 + 0.005);
+  const body = new THREE.Group(); // bobs and spins
+  group.add(body);
+  body.add(miniWeapon(weaponId));
+  const colour = heals ? '#5dff7a' : '#ffc04a';
+  if (heals) { // a small green cross shows that this one also heals
+    const cross = lit('#2bd85a', '#2bff6a', 0.5);
+    part(body, new THREE.BoxGeometry(0.16, 0.05, 0.05), cross, 0, 0.2, 0);
+    part(body, new THREE.BoxGeometry(0.05, 0.16, 0.05), cross, 0, 0.2, 0);
+  }
+  part(group, new THREE.CylinderGeometry(0.34, 0.34, 2.2, 16, 1, true).translate(0, 1.1, 0), glow(colour, 0.12), 0, 0, 0);
+  part(group, new THREE.RingGeometry(0.4, 0.7, 28).rotateX(-Math.PI / 2), glow(colour, 0.5), 0, 0.03, 0);
+  group.traverse(o => { o.castShadow = o.isMesh && o.material.map ? true : false; o.receiveShadow = false; });
+  return { group, body };
+}
+
+function spawnPickup(x, z, field = false) {
+  if (pickups.length >= PICKUP.cap) removePickup(pickups[0]); // the oldest makes room
+  const guns = arsenal.map((w, i) => i).filter(i => !arsenal[i].melee);
+  const weapon = guns[Math.floor(Math.random() * guns.length)];   // the type this crate resupplies
+  const heals = Math.random() < PICKUP.healChance;
+  const { group, body } = buildLoot(arsenal[weapon].id, heals);
+  group.position.set(x, 0, z);
+  group.rotation.y = Math.random() * 6.28;
+  scene.add(group);
+  body.position.y = CRATE_SIZE + 0.3;
+  pickups.push({ weapon, heals, group, body, x, z, field, age: 0, phase: Math.random() * 6.28 });
+}
+
+function removePickup(p) {
+  scene.remove(p.group);
+  p.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+  pickups.splice(pickups.indexOf(p), 1);
+}
+
+const clearPickups = () => { while (pickups.length) removePickup(pickups[0]); };
+
+// Called when a hostile dies: it always leaves a crate at its feet.
+function dropLoot(h) {
+  spawnPickup(h.group.position.x, h.group.position.z);
+}
+
+function fieldSpot() {
+  for (let tries = 0; tries < 40; tries++) {
+    const x = (Math.random() * 2 - 1) * (HALF - 3), z = (Math.random() * 2 - 1) * (HALF - 3);
+    if (Math.hypot(x - player.x, z - player.z) < 6 || !spotIsClear(x, z)) continue;
+    if (pickups.some(p => Math.hypot(p.x - x, p.z - z) < 3)) continue;
+    return [x, z];
+  }
+  return null;
+}
+
+function collect(p) {
+  const w = arsenal[p.weapon];
+  const before = w.spare;
+  w.spare = Math.min(w.reserve, w.spare + Math.ceil(w.reserve * PICKUP.ammoShare));
+  const parts = [['tag', 'Loot crate'], ['weapon', w.name], ['points', `+${w.spare - before} ammo`]];
+  if (p.heals) {
+    const hp = health;
+    health = Math.min(maxHealth, health + PICKUP.healAmount);
+    parts.push(['points', `+${health - hp} health`]);
+  }
+  earn(CASH.crate);
+  parts.push(['tag', `+$${CASH.crate}`]);
+  feedLine('pickup', parts);
+  renderAmmo();
+  renderHealth();
+  for (const id of p.heals ? ['health', 'ammo'] : ['ammo']) {
+    const panel = $(id);
+    panel.classList.add('gain');
+    setTimeout(() => panel.classList.remove('gain'), 350);
+  }
+  removePickup(p);
+}
+
+function updatePickups(dt) {
+  for (const p of [...pickups]) {
+    p.age += dt;
+    p.body.position.y = CRATE_SIZE + 0.3 + Math.sin(p.age * 2.2 + p.phase) * 0.06;
+    p.body.rotation.y += dt * 1.2;
+    const left = PICKUP.life - p.age;
+    if (left <= 0) { removePickup(p); continue; }
+    p.group.visible = left > PICKUP.warn || Math.floor(left * 5) % 2 === 0; // blinks as it runs out
+    if (Math.hypot(player.x - p.x, player.z - p.z) < PICKUP.radius && Math.abs(player.y) < 1.5) collect(p);
+  }
+  if ((fieldTimer -= dt) <= 0) {
+    fieldTimer = PICKUP.fieldEvery[0] + Math.random() * (PICKUP.fieldEvery[1] - PICKUP.fieldEvery[0]);
+    const spot = pickups.filter(p => p.field).length < PICKUP.fieldMax && fieldSpot();
+    if (spot) spawnPickup(spot[0], spot[1], true);
+  }
+}
+
+// ---------------------------------------------------------------- run timer
+let runTime = 0, shownSecond = -1;
+function renderClock() {
+  const whole = Math.floor(runTime);
+  if (whole === shownSecond) return;
+  shownSecond = whole;
+  $('clock').textContent = clockText(whole);
+}
+
+// ---------------------------------------------------------------- run summary and records
+const stats = { kills: 0, shots: 0, hits: 0 }; // firearm shots only; a hit is a shot that struck a hostile
+const BEST_KEY = 'outpostBreach.best';
+
+function loadBest() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(BEST_KEY));
+    return { wave: Math.max(0, Math.floor(saved?.wave) || 0), score: Math.max(0, Math.floor(saved?.score) || 0) };
+  } catch {
+    return { wave: 0, score: 0 }; // nothing saved, unreadable, or storage blocked
+  }
+}
+function saveBest(best) {
+  try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch { /* storage unavailable: the run still ends normally */ }
+}
+
+const pad = n => String(n).padStart(6, '0');
+const clockText = seconds => {
+  const whole = Math.floor(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+};
+const bestText = best => (best.wave ? `Best wave ${best.wave}  ·  Best score ${pad(best.score)}` : '');
+
+function renderBest() {
+  $('best').textContent = bestText(loadBest()) || 'No record yet. Set one.';
+}
+
+let overArmedAt = 0;
+const OVER_DELAY = 800; // ms, so a trigger still being held can't press a button
+
+function endRun() {
+  const best = loadBest();
+  const reached = Math.max(1, wave.number);
+  const record = { wave: reached > best.wave, score: score > best.score };
+  const updated = { wave: Math.max(best.wave, reached), score: Math.max(best.score, score) };
+  if (record.wave || record.score) saveBest(updated);
+
+  const accuracy = stats.shots ? `${Math.round(100 * stats.hits / stats.shots)}%` : '—';
+  $('go-wave').textContent = reached;
+  $('go-kills').textContent = stats.kills;
+  $('go-accuracy').textContent = accuracy;
+  $('go-time').textContent = clockText(runTime);
+  $('go-score').textContent = pad(score);
+  $('go-wave').parentElement.classList.toggle('record', record.wave);
+  $('go-score').parentElement.classList.toggle('record', record.score);
+  const flag = $('go-record');
+  flag.hidden = !(record.wave || record.score);
+  flag.textContent = record.wave && record.score ? 'New record: wave and score' : record.wave ? 'New record: best wave' : 'New record: best score';
+  $('go-best').textContent = bestText(updated);
+  overArmedAt = performance.now() + OVER_DELAY;
+  document.body.classList.add('dead');
+  renderBest();
+  setTimeout(() => { if (isDead()) $('again').focus(); }, OVER_DELAY);
+}
+
+// Everything back to the state of a fresh page load. Returns to the main menu unless told to play on.
+function newRun() {
+  redeploy();
+  $('go-record').hidden = true;
+}
+$('again').addEventListener('click', () => {
+  if (!isDead() || performance.now() < overArmedAt) return;
+  newRun();
+  lockPointer(); // this click is the gesture that lets the browser capture the cursor again
+});
+$('to-menu').addEventListener('click', () => {
+  if (!isDead() || performance.now() < overArmedAt) return;
+  newRun();
+  promptEl.textContent = 'Click to deploy';
+});
+document.addEventListener('keydown', e => {
+  if (e.code === 'Enter' && !e.repeat && isDead() && document.activeElement?.tagName !== 'BUTTON') $('again').click();
+});
+
+// ---------------------------------------------------------------- map themes
+// A theme only changes how things look: it swaps the textures and colours on the shared materials,
+// plus the sky, fog and light. No geometry or collider is touched, so every map plays the same.
+const withSeed = (value, fn) => { // each theme draws the same way every time, whatever else has run
+  const keep = seed;
+  seed = value;
+  try { return fn(); } finally { seed = keep; }
+};
+const speckle = (ctx, size, count, colour, min, max) => {
+  ctx.fillStyle = colour;
+  for (let i = 0; i < count; i++) {
+    ctx.beginPath();
+    ctx.arc(between(4, size - 4), between(4, size - 4), between(min, max), 0, Math.PI * 2);
+    ctx.fill();
+  }
+};
+// Courses of blocks, every other course shifted half a block. `paint` draws one block.
+function courses(ctx, size, cols, rows, gap, paint) {
+  const w = size / cols, h = size / rows;
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const x = col * w + (row % 2) * (w / 2) + gap / 2, y = row * h + gap / 2;
+      for (const px of [x, x - size]) paint(ctx, px, y, w - gap, h - gap); // the copy completes a block cut by the edge
+    }
+  }
+}
+function corrugated(base, rib, weather) {
+  return canvasTexture(256, (ctx, size) => {
+    mottle(ctx, size, base, 34, 14, [1, 0.95, 0.9]);
+    for (let x = 0; x < size; x += 8) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)'; ctx.fillRect(x, 0, 3, size);
+      ctx.fillStyle = `rgba(0, 0, 0, ${rib})`; ctx.fillRect(x + 4, 0, 3, size);
+    }
+    for (let i = 0; i < 26; i++) { // streaks running down from the seams
+      const g = ctx.createLinearGradient(0, 0, 0, size);
+      const x = between(0, size), top = between(0, size * 0.6);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, weather);
+      ctx.fillStyle = g; ctx.fillRect(x, top, between(2, 7), size - top);
+    }
+    speckle(ctx, size, 160, 'rgba(225, 215, 195, 0.35)', 0.6, 1.8);
+  });
+}
+
+// ---- snow and ice
+const snowTextures = () => withSeed(2024, () => {
+  const ground = canvasTexture(1024, (ctx, size) => {
+    mottle(ctx, size, [206, 217, 232], 24, 12, [0.8, 0.9, 1]);
+    for (let i = 0; i < 16; i++) { // frozen puddles
+      ctx.fillStyle = 'rgba(140, 186, 232, 0.22)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const r = between(14, 44);
+      ctx.ellipse(between(60, size - 60), between(60, size - 60), r, r * 0.6, between(0, 3), 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+    }
+    speckle(ctx, size, 1500, 'rgba(255, 255, 255, 0.85)', 0.5, 1.6);
+    speckle(ctx, size, 90, 'rgba(80, 92, 108, 0.55)', 0.8, 2.2); // grit
+  }, 70);
+  const wall = canvasTexture(512, (ctx, size) => {
+    mottle(ctx, size, [226, 236, 248], 18, 16, [0.85, 0.92, 1]); // packed snow between the blocks
+    courses(ctx, size, 4, 8, 6, (c, x, y, w, h) => {
+      c.fillStyle = `hsl(${between(200, 214)}, ${between(40, 60)}%, ${between(64, 78)}%)`;
+      c.fillRect(x, y, w, h);
+      c.fillStyle = 'rgba(255, 255, 255, 0.38)'; c.fillRect(x, y, w, 5);
+      c.fillStyle = 'rgba(30, 70, 130, 0.3)'; c.fillRect(x, y + h - 5, w, 5);
+      if (rand() < 0.35) { // a crack through the ice
+        c.strokeStyle = 'rgba(255, 255, 255, 0.7)'; c.lineWidth = 1.5; c.beginPath();
+        let cx = x + between(8, w - 8), cy = y;
+        c.moveTo(cx, cy);
+        while (cy < y + h) { cx += between(-9, 9); cy += between(8, 16); c.lineTo(cx, Math.min(cy, y + h)); }
+        c.stroke();
+      }
+    });
+    speckle(ctx, size, 2200, 'rgba(255, 255, 255, 0.5)', 0.5, 1.5);
+  });
+  const bag = canvasTexture(256, (ctx, size) => {
+    mottle(ctx, size, [200, 210, 224], 40, 18, [0.9, 0.95, 1]); // canvas bags packed with snow
+    for (let i = 0; i < size; i += 8) {
+      ctx.fillStyle = 'rgba(90, 112, 146, 0.28)'; ctx.fillRect(i, 0, 3, size); ctx.fillRect(0, i, size, 3);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.3)'; ctx.fillRect(i + 4, 0, 2, size); ctx.fillRect(0, i + 4, size, 2);
+    }
+    ctx.strokeStyle = 'rgba(52, 66, 96, 0.85)'; ctx.lineWidth = 4; ctx.setLineDash([12, 8]);
+    for (const y of [size * 0.5, size * 0.56]) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(size, y); ctx.stroke(); }
+  });
+  const crate = canvasTexture(256, (ctx, size) => {
+    planks(ctx, size, 5, [74, 106, 134]); // painted steel-blue boards
+    const edge = 26;
+    ctx.strokeStyle = '#3b556b'; ctx.lineWidth = edge; ctx.strokeRect(edge / 2, edge / 2, size - edge, size - edge);
+    ctx.beginPath(); ctx.moveTo(edge, edge); ctx.lineTo(size - edge, size - edge); ctx.stroke();
+    ctx.strokeStyle = 'rgba(10, 20, 34, 0.7)'; ctx.lineWidth = 3; ctx.strokeRect(edge, edge, size - edge * 2, size - edge * 2);
+    ctx.fillStyle = 'rgba(245, 250, 255, 0.85)'; // a cap of snow along the top
+    ctx.beginPath(); ctx.moveTo(0, 0);
+    for (let x = 0; x <= size; x += 12) ctx.lineTo(x, between(10, 30));
+    ctx.lineTo(size, 0); ctx.fill();
+    speckle(ctx, size, 260, 'rgba(255, 255, 255, 0.55)', 0.6, 1.6);
+  });
+  const plank = canvasTexture(256, (ctx, size) => {
+    planks(ctx, size, 4, [116, 113, 112]); // grey weathered boards
+    for (let i = 0; i < 4; i++) { ctx.fillStyle = 'rgba(240, 248, 255, 0.5)'; ctx.fillRect(0, i * size / 4 + 5, size, 6); }
+    speckle(ctx, size, 220, 'rgba(255, 255, 255, 0.5)', 0.6, 1.6);
+  });
+  const metal = corrugated([132, 158, 184], 0.2, 'rgba(180, 215, 245, 0.25)');
+  return { ground, wall, bag, crate, plank, metal };
+});
+
+// ---- concrete industrial
+const industrialTextures = () => withSeed(4048, () => {
+  const ground = canvasTexture(1024, (ctx, size) => {
+    mottle(ctx, size, [100, 102, 104], 40, 26, [1, 1, 1.06]);
+    for (let i = 0; i < 12; i++) { // oil stains
+      const x = between(60, size - 60), y = between(60, size - 60), r = between(24, 70);
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(14, 14, 16, 0.45)'); g.addColorStop(1, 'rgba(14, 14, 16, 0)');
+      ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    ctx.strokeStyle = 'rgba(20, 20, 22, 0.55)'; ctx.lineWidth = 1.5;
+    for (let i = 0; i < 9; i++) { // cracks
+      let x = between(40, size - 40), y = between(40, size - 40);
+      ctx.beginPath(); ctx.moveTo(x, y);
+      for (let k = 0; k < 14; k++) { x += between(-26, 26); y += between(-26, 26); ctx.lineTo(x, y); }
+      ctx.stroke();
+    }
+    // Expansion joints along the tile edge and through its middle.
+    for (const at of [0, size / 2]) {
+      ctx.fillStyle = 'rgba(10, 10, 12, 0.75)';
+      ctx.fillRect(at - 2, 0, 4, size); ctx.fillRect(0, at - 2, size, 4);
+      if (at === 0) { ctx.fillRect(size - 2, 0, 2, size); ctx.fillRect(0, size - 2, size, 2); }
+      ctx.fillStyle = 'rgba(190, 190, 195, 0.18)';
+      ctx.fillRect(at + 2, 0, 1.5, size); ctx.fillRect(0, at + 2, size, 1.5);
+    }
+    speckle(ctx, size, 1600, 'rgba(190, 190, 195, 0.35)', 0.5, 1.4);
+    speckle(ctx, size, 700, 'rgba(20, 20, 22, 0.4)', 0.5, 1.4);
+  }, 70);
+  const wall = canvasTexture(512, (ctx, size) => { // cast concrete panels, 2 m by 1 m
+    mottle(ctx, size, [138, 139, 138], 34, 22);
+    for (let i = 0; i < 14; i++) { // water stains
+      const x = between(0, size), y = between(0, size), r = between(30, 90);
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(30, 30, 30, 0.16)'); g.addColorStop(1, 'rgba(30, 30, 30, 0)');
+      ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    for (const x of [size * 0.25, size * 0.75]) for (const y of [size * 0.18, size * 0.68]) {
+      const g = ctx.createLinearGradient(0, y, 0, y + 110); // rust running from each tie hole
+      g.addColorStop(0, 'rgba(120, 66, 34, 0.38)'); g.addColorStop(1, 'rgba(120, 66, 34, 0)');
+      ctx.fillStyle = g; ctx.fillRect(x - 2, y, 4, 110);
+      ctx.fillStyle = 'rgba(20, 20, 20, 0.85)'; ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(210, 210, 210, 0.4)'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(15, 15, 15, 0.7)'; // panel seams
+    ctx.fillRect(0, 0, 5, size); ctx.fillRect(size - 5, 0, 5, size); ctx.fillRect(0, 0, size, 5); ctx.fillRect(0, size / 2 - 2, size, 4);
+    speckle(ctx, size, 900, 'rgba(25, 25, 25, 0.3)', 0.5, 1.4);
+  });
+  const house = canvasTexture(512, (ctx, size) => { // painted breeze blocks
+    mottle(ctx, size, [96, 96, 92], 20, 16); // dark mortar
+    courses(ctx, size, 4, 10, 6, (c, x, y, w, h) => {
+      c.fillStyle = `hsl(${between(205, 220)}, ${between(4, 9)}%, ${between(50, 62)}%)`;
+      c.fillRect(x, y, w, h);
+      c.fillStyle = 'rgba(255, 255, 255, 0.14)'; c.fillRect(x, y, w, 4);
+      c.fillStyle = 'rgba(0, 0, 0, 0.25)'; c.fillRect(x, y + h - 4, w, 4);
+    });
+    speckle(ctx, size, 1800, 'rgba(30, 30, 30, 0.28)', 0.5, 1.5);
+  });
+  const bag = canvasTexture(256, (ctx, size) => { // woven plastic sacks
+    mottle(ctx, size, [186, 184, 170], 30, 18);
+    for (let i = 0; i < size; i += 6) {
+      ctx.fillStyle = 'rgba(70, 68, 60, 0.28)'; ctx.fillRect(i, 0, 2, size); ctx.fillRect(0, i, size, 2);
+    }
+    ctx.fillStyle = 'rgba(40, 92, 150, 0.8)'; ctx.fillRect(0, size * 0.4, size, 14);
+    ctx.fillStyle = 'rgba(20, 20, 20, 0.75)'; ctx.fillRect(0, size * 0.4 + 18, size, 3);
+    ctx.strokeStyle = 'rgba(40, 36, 30, 0.85)'; ctx.lineWidth = 4; ctx.setLineDash([12, 8]);
+    ctx.beginPath(); ctx.moveTo(0, size * 0.82); ctx.lineTo(size, size * 0.82); ctx.stroke();
+  });
+  const crate = canvasTexture(256, (ctx, size) => { // yellow steel crates with hazard frames
+    mottle(ctx, size, [198, 156, 30], 34, 16, [1, 0.9, 0.4]);
+    const edge = 32;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, size, size); ctx.rect(edge, edge, size - edge * 2, size - edge * 2); ctx.clip('evenodd');
+    ctx.fillStyle = '#dcb42a'; ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = '#17171a';
+    for (let k = -size; k < size * 2; k += 40) {
+      ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k + 20, 0); ctx.lineTo(k + 20 + size, size); ctx.lineTo(k + size, size); ctx.fill();
+    }
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(25, 18, 4, 0.8)'; ctx.lineWidth = 3; ctx.strokeRect(edge, edge, size - edge * 2, size - edge * 2);
+    ctx.fillStyle = '#2a2418';
+    for (const x of [edge + 12, size - edge - 12]) for (const y of [edge + 12, size - edge - 12]) { ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); }
+    speckle(ctx, size, 90, 'rgba(60, 40, 8, 0.35)', 0.8, 2.4);
+  });
+  const plank = canvasTexture(256, (ctx, size) => { // diamond plate
+    mottle(ctx, size, [88, 93, 98], 26, 14, [1, 1, 1.05]);
+    for (let y = 0; y < size; y += 32) for (let x = 0; x < size; x += 32) {
+      for (const [dx, dy, turn] of [[8, 8, 0.78], [24, 24, -0.78]]) {
+        ctx.save(); ctx.translate(x + dx, y + dy); ctx.rotate(turn);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.4)'; ctx.fillRect(-9, -1, 18, 5);
+        ctx.fillStyle = 'rgba(215, 222, 230, 0.6)'; ctx.fillRect(-9, -2.5, 18, 4);
+        ctx.restore();
+      }
+    }
+  });
+  const metal = corrugated([46, 88, 132], 0.3, 'rgba(20, 24, 30, 0.3)');   // blue containers and drums
+  const rust = corrugated([158, 64, 44], 0.3, 'rgba(60, 24, 12, 0.35)');   // red ones
+  return { ground, wall, house, bag, crate, plank, metal, rust };
+});
+
+// ---- overgrown jungle ruins
+const jungleTextures = () => withSeed(7077, () => {
+  const blades = (ctx, size, count, hue) => {
+    for (let i = 0; i < count; i++) {
+      ctx.strokeStyle = `hsla(${between(hue[0], hue[1])}, ${between(40, 62)}%, ${between(22, 42)}%, 0.55)`;
+      ctx.lineWidth = between(0.8, 1.8);
+      const x = between(0, size), y = between(0, size), len = between(5, 14), lean = between(-4, 4);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + lean * 0.4, y - len * 0.6, x + lean, y - len); ctx.stroke();
+    }
+  };
+  const vine = (ctx, size, x0) => { // a creeper hanging down the wall, with leaves
+    let x = x0, y = -10;
+    ctx.strokeStyle = 'rgba(38, 74, 30, 0.9)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    const leaves = [];
+    while (y < size + 10) { x += between(-10, 10); y += between(14, 26); ctx.lineTo(x, y); leaves.push([x, y]); }
+    ctx.stroke();
+    for (const [lx, ly] of leaves) for (const dir of [-1, 1]) {
+      if (rand() < 0.35) continue;
+      ctx.fillStyle = `hsl(${between(90, 125)}, ${between(45, 65)}%, ${between(24, 40)}%)`;
+      ctx.beginPath(); ctx.ellipse(lx + dir * 7, ly, 8, 3.6, dir * 0.6 + between(-0.3, 0.3), 0, Math.PI * 2); ctx.fill();
+    }
+  };
+  const ground = canvasTexture(1024, (ctx, size) => {
+    mottle(ctx, size, [64, 72, 40], 36, 24, [0.9, 1, 0.78]);
+    for (let i = 0; i < 26; i++) { // wet mud
+      ctx.fillStyle = 'rgba(36, 30, 18, 0.32)'; ctx.beginPath();
+      ctx.ellipse(between(40, size - 40), between(40, size - 40), between(18, 60), between(10, 34), between(0, 3), 0, Math.PI * 2); ctx.fill();
+    }
+    blades(ctx, size, 2600, [75, 120]);
+    ctx.strokeStyle = 'rgba(70, 48, 26, 0.75)'; ctx.lineCap = 'round';
+    for (let i = 0; i < 10; i++) { // roots crossing the ground
+      ctx.lineWidth = between(3, 7); let x = between(0, size), y = between(0, size);
+      ctx.beginPath(); ctx.moveTo(x, y);
+      for (let k = 0; k < 6; k++) { x += between(-60, 60); y += between(20, 70); ctx.lineTo(x, y); }
+      ctx.stroke();
+    }
+    speckle(ctx, size, 420, 'rgba(176, 108, 40, 0.6)', 1, 2.6); // fallen leaves
+    speckle(ctx, size, 260, 'rgba(214, 190, 80, 0.5)', 1, 2.2);
+  }, 70);
+  const wall = canvasTexture(512, (ctx, size) => { // ancient stone, drowned in moss
+    mottle(ctx, size, [58, 70, 48], 24, 18);
+    courses(ctx, size, 3, 6, 6, (c, x, y, w, h) => {
+      c.fillStyle = `hsl(${between(60, 100)}, ${between(6, 14)}%, ${between(36, 50)}%)`; c.fillRect(x, y, w, h);
+      c.fillStyle = 'rgba(255, 255, 240, 0.1)'; c.fillRect(x, y, w, 4);
+      c.fillStyle = 'rgba(0, 0, 0, 0.28)'; c.fillRect(x, y + h - 5, w, 5);
+      for (let k = 0; k < 4; k++) { // moss clinging to the stone
+        c.fillStyle = `hsla(${between(88, 118)}, ${between(45, 65)}%, ${between(26, 40)}%, 0.6)`;
+        c.beginPath(); c.arc(x + between(0, w), y + between(0, h * 0.6), between(6, 20), 0, Math.PI * 2); c.fill();
+      }
+    });
+    vine(ctx, size, size * 0.18); vine(ctx, size, size * 0.62); vine(ctx, size, size * 0.86);
+    speckle(ctx, size, 900, 'rgba(20, 30, 14, 0.3)', 0.5, 1.5);
+  });
+  const house = canvasTexture(512, (ctx, size) => { // temple masonry, paler and carved
+    mottle(ctx, size, [72, 78, 58], 18, 14);
+    courses(ctx, size, 4, 8, 5, (c, x, y, w, h) => {
+      c.fillStyle = `hsl(${between(36, 50)}, ${between(10, 20)}%, ${between(56, 68)}%)`; c.fillRect(x, y, w, h);
+      c.fillStyle = 'rgba(0, 0, 0, 0.2)'; c.fillRect(x, y + h - 4, w, 4);
+      if (rand() < 0.25) { c.strokeStyle = 'rgba(60, 50, 30, 0.5)'; c.lineWidth = 2; c.strokeRect(x + 8, y + 8, w - 16, h - 16); } // carved panel
+      const g = c.createLinearGradient(0, y, 0, y + h); // moss washing down from above
+      g.addColorStop(0, 'rgba(60, 110, 40, 0.5)'); g.addColorStop(0.5, 'rgba(60, 110, 40, 0)');
+      c.fillStyle = g; c.fillRect(x, y, w, h);
+    });
+    vine(ctx, size, size * 0.4);
+    speckle(ctx, size, 1400, 'rgba(30, 36, 20, 0.28)', 0.5, 1.5);
+  });
+  const bag = canvasTexture(256, (ctx, size) => { // burlap sacks gone green with damp
+    mottle(ctx, size, [148, 130, 84], 34, 18, [0.9, 1, 0.8]);
+    for (let i = 0; i < size; i += 6) { ctx.fillStyle = 'rgba(60, 50, 24, 0.3)'; ctx.fillRect(i, 0, 2, size); ctx.fillRect(0, i, size, 2); }
+    blades(ctx, size, 160, [85, 120]);
+    for (let i = 0; i < 10; i++) { ctx.fillStyle = 'rgba(64, 110, 40, 0.3)'; ctx.beginPath(); ctx.arc(between(0, size), between(0, size), between(8, 24), 0, Math.PI * 2); ctx.fill(); }
+    ctx.strokeStyle = 'rgba(40, 30, 16, 0.85)'; ctx.lineWidth = 4; ctx.setLineDash([12, 8]);
+    ctx.beginPath(); ctx.moveTo(0, size * 0.8); ctx.lineTo(size, size * 0.8); ctx.stroke();
+  });
+  const crate = canvasTexture(256, (ctx, size) => { // dark hardwood crates bound with rope
+    planks(ctx, size, 5, [86, 62, 36]);
+    const edge = 24;
+    ctx.strokeStyle = '#3c3322'; ctx.lineWidth = edge; ctx.strokeRect(edge / 2, edge / 2, size - edge, size - edge);
+    ctx.strokeStyle = 'rgba(190, 160, 96, 0.8)'; ctx.lineWidth = 6; ctx.setLineDash([5, 3]);
+    for (const at of [size * 0.35, size * 0.7]) { ctx.beginPath(); ctx.moveTo(at, 0); ctx.lineTo(at, size); ctx.stroke(); }
+    ctx.setLineDash([]);
+    blades(ctx, size, 90, [90, 120]);
+    speckle(ctx, size, 90, 'rgba(70, 120, 44, 0.45)', 1, 3);
+  });
+  const plank = canvasTexture(256, (ctx, size) => { // mossy timber
+    planks(ctx, size, 4, [78, 64, 44]);
+    for (let i = 0; i < 4; i++) { ctx.fillStyle = 'rgba(70, 120, 44, 0.35)'; ctx.fillRect(0, i * size / 4, size, 12); }
+    blades(ctx, size, 140, [85, 120]);
+  });
+  const metal = corrugated([62, 96, 68], 0.3, 'rgba(24, 54, 22, 0.4)'); // green-stained containers
+  const rust = corrugated([146, 84, 40], 0.3, 'rgba(60, 30, 10, 0.4)');
+  return { ground, wall, house, bag, crate, plank, metal, rust };
+});
+
+// ---- volcanic ash and basalt
+const volcanicTextures = () => withSeed(9091, () => {
+  const glowLine = (ctx, size, pts, hot) => {
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const [width, colour] of [[9, `rgba(255, 90, 20, ${hot * 0.22})`], [4, `rgba(255, 120, 30, ${hot * 0.7})`], [1.6, `rgba(255, 220, 130, ${hot})`]]) {
+      ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(...pts[0]);
+      for (const p of pts.slice(1)) ctx.lineTo(...p);
+      ctx.stroke();
+    }
+  };
+  const crack = (ctx, size, x, y, steps, reach, hot = 0.95) => {
+    const pts = [[x, y]];
+    for (let k = 0; k < steps; k++) { x += between(-reach, reach); y += between(-reach, reach); pts.push([x, y]); }
+    glowLine(ctx, size, pts, hot);
+  };
+  const ground = canvasTexture(1024, (ctx, size) => {
+    mottle(ctx, size, [38, 33, 34], 30, 22, [1, 0.92, 0.9]);
+    for (let i = 0; i < 18; i++) { // lighter drifts of ash
+      const x = between(0, size), y = between(0, size), r = between(40, 110), g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(120, 112, 108, 0.22)'); g.addColorStop(1, 'rgba(120, 112, 108, 0)');
+      ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    for (let i = 0; i < 12; i++) crack(ctx, size, between(0, size), between(0, size), between(7, 14), 34); // magma seams
+    speckle(ctx, size, 380, 'rgba(255, 150, 50, 0.85)', 0.6, 1.8); // embers
+    speckle(ctx, size, 1500, 'rgba(150, 142, 138, 0.3)', 0.5, 1.4);
+  }, 70);
+  const wall = canvasTexture(512, (ctx, size) => { // basalt blocks with glowing joints
+    mottle(ctx, size, [150, 52, 18], 30, 14, [1, 0.8, 0.5]); // the glow in the mortar
+    courses(ctx, size, 3, 7, 7, (c, x, y, w, h) => {
+      c.fillStyle = `hsl(${between(240, 300)}, ${between(4, 10)}%, ${between(11, 20)}%)`; c.fillRect(x, y, w, h);
+      c.fillStyle = 'rgba(255, 255, 255, 0.07)'; c.fillRect(x, y, w, 4);
+      c.fillStyle = 'rgba(0, 0, 0, 0.35)'; c.fillRect(x, y + h - 5, w, 5);
+      if (rand() < 0.3) { c.strokeStyle = 'rgba(255, 130, 40, 0.8)'; c.lineWidth = 1.4; c.beginPath(); let cx = x + between(8, w - 8), cy = y; c.moveTo(cx, cy); while (cy < y + h) { cx += between(-8, 8); cy += between(7, 14); c.lineTo(cx, Math.min(cy, y + h)); } c.stroke(); }
+    });
+    speckle(ctx, size, 900, 'rgba(255, 140, 50, 0.4)', 0.5, 1.3);
+  });
+  const house = canvasTexture(512, (ctx, size) => { // scorched brick
+    mottle(ctx, size, [20, 16, 16], 14, 12);
+    courses(ctx, size, 4, 10, 6, (c, x, y, w, h) => {
+      c.fillStyle = `hsl(${between(6, 16)}, ${between(38, 56)}%, ${between(15, 25)}%)`; c.fillRect(x, y, w, h);
+      c.fillStyle = 'rgba(255, 140, 60, 0.12)'; c.fillRect(x, y, w, 4);
+      c.fillStyle = 'rgba(0, 0, 0, 0.35)'; c.fillRect(x, y + h - 4, w, 4);
+    });
+    const g = ctx.createLinearGradient(0, size, 0, 0); g.addColorStop(0, 'rgba(255, 90, 20, 0.28)'); g.addColorStop(0.35, 'rgba(255, 90, 20, 0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, size, size); // lit from the ground up
+    speckle(ctx, size, 1500, 'rgba(0, 0, 0, 0.35)', 0.5, 1.6);
+  });
+  const bag = canvasTexture(256, (ctx, size) => { // charred sacks
+    mottle(ctx, size, [58, 50, 46], 30, 16);
+    for (let i = 0; i < size; i += 6) { ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'; ctx.fillRect(i, 0, 2, size); ctx.fillRect(0, i, size, 2); }
+    for (let i = 0; i < 14; i++) crack(ctx, size, between(0, size), between(0, size), 3, 10, 0.55); // glowing scorch lines
+    ctx.strokeStyle = 'rgba(10, 8, 6, 0.9)'; ctx.lineWidth = 4; ctx.setLineDash([12, 8]);
+    ctx.beginPath(); ctx.moveTo(0, size * 0.8); ctx.lineTo(size, size * 0.8); ctx.stroke();
+  });
+  const crate = canvasTexture(256, (ctx, size) => { // blackened steel crates with a red-hot frame
+    mottle(ctx, size, [44, 42, 46], 22, 14);
+    const edge = 28;
+    ctx.fillStyle = '#7a1c10'; ctx.fillRect(0, 0, size, edge); ctx.fillRect(0, size - edge, size, edge); ctx.fillRect(0, 0, edge, size); ctx.fillRect(size - edge, 0, edge, size);
+    ctx.fillStyle = 'rgba(255, 140, 50, 0.3)'; ctx.fillRect(0, 0, size, 5); ctx.fillRect(0, size - edge, size, 4);
+    ctx.strokeStyle = 'rgba(10, 8, 8, 0.85)'; ctx.lineWidth = 3; ctx.strokeRect(edge, edge, size - edge * 2, size - edge * 2);
+    ctx.fillStyle = '#d8531a';
+    for (let k = edge + 14; k < size - edge; k += 28) { ctx.beginPath(); ctx.moveTo(k, size / 2 - 22); ctx.lineTo(k + 14, size / 2 - 22); ctx.lineTo(k - 2, size / 2 + 22); ctx.lineTo(k - 16, size / 2 + 22); ctx.fill(); }
+    speckle(ctx, size, 120, 'rgba(255, 130, 40, 0.6)', 0.6, 1.6);
+  });
+  const plank = canvasTexture(256, (ctx, size) => { // charred timber
+    planks(ctx, size, 4, [34, 26, 22]);
+    for (let i = 0; i < 6; i++) crack(ctx, size, between(0, size), between(0, size), 4, 16, 0.6);
+  });
+  const metal = corrugated([60, 62, 70], 0.35, 'rgba(255, 90, 30, 0.2)');   // heat-stained steel
+  const rust = corrugated([188, 72, 28], 0.3, 'rgba(70, 22, 8, 0.4)');      // hot-orange containers
+  return { ground, wall, house, bag, crate, plank, metal, rust };
+});
+
+// `swatch` paints the card on the menu: sky, wall, ground, cover.
+const THEMES = [
+  {
+    id: 'desert', name: 'Desert Outpost', blurb: 'Brick walls, sandbags and wooden crates under a low sun',
+    swatch: ['#d99a62', '#a4573a', '#926e48', '#8a6a3c'],
+    build: () => ({
+      ground: { map: sandTex, bump: 0.6 }, wall: { map: brickTex }, house: { map: brickTex, color: '#e6d3b8' }, bag: { map: sandbagTex },
+      crate: { map: crateTex }, plank: { map: plankTex }, metal: { map: metalTex }, rust: { map: metalTex, color: '#c9825a' },
+      rock: '#8d6540', city: '#ffffff',
+      sky: { horizon: '#d99a62', middle: '#6d6a86', zenith: '#0c1c42', glow: [1, 0.55, 0.22], disk: [1, 0.86, 0.62] },
+      fog: { color: '#d99a62', near: 45, far: 230 },
+      light: { sky: '#b4c2ec', ground: '#b08256', hemi: 2.4, sun: '#ffd3a0', sunPower: 3.0, exposure: 1.05, view: ['#c8d4f4', '#8a6a48'] },
+    }),
+  },
+  {
+    id: 'snow', name: 'Frozen Pass', blurb: 'Ice-block walls, snow-packed bags and frosted crates in a pale haze',
+    swatch: ['#cdd9e6', '#9ec3e6', '#d4deec', '#48688a'],
+    build() {
+      const t = snowTextures();
+      return {
+        ground: { map: t.ground, bump: 0.4 }, wall: { map: t.wall }, house: { map: t.wall, color: '#b9cde2' }, bag: { map: t.bag },
+        crate: { map: t.crate }, plank: { map: t.plank }, metal: { map: t.metal }, rust: { map: t.metal, color: '#e0866a' },
+        rock: '#e4edf6', city: '#c4d6ff',
+        sky: { horizon: '#cdd9e6', middle: '#95a9c4', zenith: '#46648f', glow: [0.75, 0.82, 1], disk: [0.95, 0.97, 1] },
+        fog: { color: '#cdd9e6', near: 30, far: 170 },
+        light: { sky: '#dce8ff', ground: '#c9d6ea', hemi: 1.9, sun: '#fff0e0', sunPower: 2.3, exposure: 0.95, view: ['#e0eaff', '#aabbd4'] },
+      };
+    },
+  },
+  {
+    id: 'industrial', name: 'Concrete Works', blurb: 'Poured concrete, hazard-striped crates and shipping containers under smog',
+    swatch: ['#98a1a8', '#8a8b8a', '#66686a', '#2e5884'],
+    build() {
+      const t = industrialTextures();
+      return {
+        ground: { map: t.ground, bump: 0.5 }, wall: { map: t.wall }, house: { map: t.house, color: '#e8e8e8' }, bag: { map: t.bag },
+        crate: { map: t.crate }, plank: { map: t.plank }, metal: { map: t.metal }, rust: { map: t.rust },
+        rock: '#575c63', city: '#8f959e',
+        sky: { horizon: '#98a1a8', middle: '#6a7480', zenith: '#2d3948', glow: [0.6, 0.68, 0.78], disk: [0.7, 0.75, 0.8] },
+        fog: { color: '#98a1a8', near: 35, far: 190 },
+        light: { sky: '#b8c4d8', ground: '#6c6a66', hemi: 2.2, sun: '#e6eeff', sunPower: 2.6, exposure: 1.0, view: ['#c0ccdf', '#77736c'] },
+      };
+    },
+  },
+  {
+    id: 'jungle', name: 'Jungle Ruins', blurb: 'Moss-choked stone, creepers and rope-bound hardwood crates in humid green light',
+    swatch: ['#8fae82', '#4d5c3c', '#46512c', '#8a6a3c'],
+    build() {
+      const t = jungleTextures();
+      return {
+        ground: { map: t.ground, bump: 0.6 }, wall: { map: t.wall }, house: { map: t.house, color: '#f0eadc' }, bag: { map: t.bag },
+        crate: { map: t.crate }, plank: { map: t.plank }, metal: { map: t.metal }, rust: { map: t.rust },
+        rock: '#56603f', city: '#5f7a52',
+        sky: { horizon: '#a8c4a0', middle: '#6f9c8e', zenith: '#2b6577', glow: [0.95, 0.9, 0.55], disk: [1, 0.96, 0.78] },
+        fog: { color: '#94b690', near: 14, far: 125 },
+        light: { sky: '#c4e8cc', ground: '#52703a', hemi: 2.1, sun: '#fff2c8', sunPower: 2.8, exposure: 1.0, view: ['#cdeed4', '#6a7e4a'] },
+      };
+    },
+  },
+  {
+    id: 'volcanic', name: 'Ashfall', blurb: 'Black basalt, glowing seams and scorched steel under a burning red sky',
+    swatch: ['#c2461f', '#2a2224', '#3a2a2a', '#d8531a'],
+    build() {
+      const t = volcanicTextures();
+      return {
+        ground: { map: t.ground, bump: 0.7 }, wall: { map: t.wall }, house: { map: t.house, color: '#ffffff' }, bag: { map: t.bag },
+        crate: { map: t.crate }, plank: { map: t.plank }, metal: { map: t.metal }, rust: { map: t.rust },
+        rock: '#241c1c', city: '#6a3226',
+        sky: { horizon: '#d2531f', middle: '#6a231c', zenith: '#140a0c', glow: [1, 0.45, 0.12], disk: [1, 0.62, 0.3] },
+        fog: { color: '#6a2a1a', near: 18, far: 150 },
+        light: { sky: '#ffa070', ground: '#4a2418', hemi: 2.3, sun: '#ff8a48', sunPower: 2.6, exposure: 1.35, view: ['#ffa078', '#5a2c1e'] },
+      };
+    },
+  },
+];
+
+const builtThemes = new Map();
+const themeOf = id => THEMES.find(t => t.id === id) ?? THEMES[0];
+const cityMaterials = [];
+let currentTheme = null;
+
+function applyTheme(id) {
+  const theme = themeOf(id);
+  if (!builtThemes.has(theme.id)) builtThemes.set(theme.id, theme.build());
+  const t = builtThemes.get(theme.id);
+  for (const key of ['wall', 'house', 'bag', 'crate', 'plank', 'metal', 'rust']) {
+    const m = mat[key];
+    m.map = t[key].map;
+    if (m.bumpMap) m.bumpMap = t[key].map;
+    m.needsUpdate = true;
+  }
+  ground.material.map = ground.material.bumpMap = t.ground.map;
+  ground.material.bumpScale = t.ground.bump;
+  ground.material.needsUpdate = true;
+  currentTheme = theme.id;
+  applyAtmosphere(); // the sky, fog, light and surface colours, for this map in the current weather
+}
+function tintCity() {
+  const tint = builtThemes.get(currentTheme)?.city ?? '#ffffff', wet = currentAtmosphere().wet;
+  for (const m of cityMaterials) { m.color.set(tint).multiplyScalar(wet); frostOn(m, currentAtmosphere().frost ?? 0); }
+}
+
+// Build the other themes' textures while the player is still reading the menu, one at a time.
+function prepareThemes() {
+  const waiting = THEMES.filter(t => !builtThemes.has(t.id));
+  if (!waiting.length) return;
+  setTimeout(() => { builtThemes.set(waiting[0].id, waiting[0].build()); prepareThemes(); }, 400);
+}
+
+// ---- the picker on the start screen
+const MAP_KEY = 'outpostBreach.map';
+function savedMap() {
+  try { return themeOf(localStorage.getItem(MAP_KEY)).id; } catch { return THEMES[0].id; }
+}
+const runInProgress = () => wave.number > 0 && !isDead();
+const syncMenu = () => document.body.classList.toggle('inrun', runInProgress());
+
+function chooseMap(id) {
+  if (runInProgress() || wave.choosing || isDead()) return; // a map is only picked before a run starts
+  applyTheme(id);
+  try { localStorage.setItem(MAP_KEY, id); } catch { /* not saved, but still applied */ }
+  for (const card of $('map-cards').children) {
+    const on = card.dataset.map === currentTheme;
+    card.classList.toggle('on', on);
+    card.setAttribute('aria-pressed', on);
+  }
+}
+
+for (const [i, theme] of THEMES.entries()) {
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'map';
+  card.dataset.map = theme.id;
+  const swatch = card.appendChild(document.createElement('span'));
+  swatch.className = 'swatch';
+  for (const colour of theme.swatch) swatch.appendChild(document.createElement('i')).style.background = colour;
+  for (const [tag, text] of [['b', String(i + 1)], ['strong', theme.name], ['span', theme.blurb]]) card.appendChild(document.createElement(tag)).textContent = text;
+  card.addEventListener('click', () => chooseMap(theme.id));
+  $('map-cards').appendChild(card);
+}
+document.addEventListener('keydown', e => {
+  const key = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+  if (key && THEMES[key[1] - 1] && !e.repeat && !isLocked()) chooseMap(THEMES[key[1] - 1].id);
+});
+document.addEventListener('pointerlockchange', syncMenu);
+
+// ---------------------------------------------------------------- weather
+// Weather sits on top of the map. A map supplies surfaces and a clear-day atmosphere; any other
+// weather replaces the sky, fog and light, and adds falling rain or blowing dust.
+const SUN_DISC = [0.9993, 0.9996]; // smoothstep edges, in the cosine of the angle to the sun
+const WEATHERS = [
+  { id: 'clear', name: 'Clear Day', blurb: 'Bright sun, open sky', swatch: ['#0c1c42', '#d99a62'], atmosphere: null },
+  {
+    id: 'night', name: 'Night', blurb: 'Dark sky, stars and a moon',
+    swatch: ['#02040d', '#0b1630'],
+    atmosphere: {
+      sky: { horizon: '#0d1a36', middle: '#070f26', zenith: '#02040d', glow: [0.32, 0.42, 0.7], disk: [0.95, 0.97, 1] },
+      glowPower: 36, disc: [0.9988, 0.9991], stars: 1, wet: 1, fx: null,
+      fog: { color: '#0b1630', near: 18, far: 150 },
+      light: { sky: '#4d62a0', ground: '#262d44', hemi: 1.9, sun: '#b4c8ff', sunPower: 1.7, exposure: 1.4, view: ['#7587b8', '#343c54'], viewScale: 0.55 },
+    },
+  },
+  {
+    id: 'sandstorm', name: 'Sandstorm', blurb: 'Thick, low-visibility haze',
+    swatch: ['#8f6a3e', '#c29458'],
+    atmosphere: {
+      sky: { horizon: '#c79a5a', middle: '#b88a50', zenith: '#92703f', glow: [1, 0.72, 0.36], disk: [0.55, 0.4, 0.2] },
+      glowPower: 5, disc: [0.992, 0.9975], stars: 0, wet: 1, fx: 'dust',
+      fog: { color: '#c29458', near: 1, far: 42 },
+      light: { sky: '#e6bd7c', ground: '#a47c48', hemi: 1.9, sun: '#ffc27a', sunPower: 1.5, exposure: 1.0, view: ['#e8c48a', '#9a7444'], viewScale: 0.75 },
+    },
+  },
+  {
+    id: 'rain', name: 'Rainstorm', blurb: 'Grey overcast, driving rain',
+    swatch: ['#38414d', '#7d8791'],
+    atmosphere: {
+      sky: { horizon: '#808a94', middle: '#5d6772', zenith: '#38414d', glow: [0, 0, 0], disk: [0, 0, 0] },
+      glowPower: 24, disc: SUN_DISC, stars: 0, wet: 0.78, fx: 'rain',
+      fog: { color: '#808a94', near: 8, far: 100 },
+      light: { sky: '#aab4c4', ground: '#5d6672', hemi: 1.6, sun: '#b8c2d4', sunPower: 0.9, exposure: 0.95, view: ['#aab4c4', '#5d6672'], viewScale: 0.7 },
+    },
+  },
+];
+WEATHERS.push(
+  {
+    id: 'snow', name: 'Snowfall', blurb: 'Pale overcast, soft falling snow',
+    swatch: ['#8a94a2', '#dfe5ee'],
+    atmosphere: {
+      snowGround: true,
+      sky: { horizon: '#cbd3dc', middle: '#a6b0bc', zenith: '#78828f', glow: [0, 0, 0], disk: [0, 0, 0] },
+      glowPower: 24, disc: SUN_DISC, stars: 0, aurora: 0, wet: 1, frost: 0.5, fx: 'snow',
+      fog: { color: '#c9d1da', near: 10, far: 120 },
+      light: { sky: '#dfe6f0', ground: '#b9c2cc', hemi: 2.3, sun: '#e8eef8', sunPower: 1.1, exposure: 1.0, view: ['#e2e9f3', '#b4bdc8'], viewScale: 0.85 },
+    },
+  },
+  {
+    id: 'blizzard', name: 'Blizzard', blurb: 'White-out gale, driving snow',
+    swatch: ['#b9c0c9', '#eef1f5'],
+    atmosphere: {
+      snowGround: true,
+      sky: { horizon: '#d9dee4', middle: '#c6ccd4', zenith: '#aab2bd', glow: [0, 0, 0], disk: [0, 0, 0] },
+      glowPower: 24, disc: SUN_DISC, stars: 0, aurora: 0, wet: 1, frost: 0.75, fx: 'blizzard',
+      fog: { color: '#d2d8df', near: 1, far: 30 },
+      light: { sky: '#e4eaf2', ground: '#c4ccd6', hemi: 2.4, sun: '#dfe6f2', sunPower: 0.6, exposure: 1.0, view: ['#e6ecf4', '#bcc4ce'], viewScale: 0.9 },
+    },
+  },
+  {
+    id: 'frost', name: 'Frost Night', blurb: 'Clear and bitter: stars, moon, aurora and light snow',
+    swatch: ['#06122a', '#3a8f78'],
+    atmosphere: {
+      snowGround: true,
+      sky: { horizon: '#10213f', middle: '#0a1630', zenith: '#030818', glow: [0.3, 0.45, 0.8], disk: [0.95, 0.97, 1] },
+      glowPower: 36, disc: [0.9988, 0.9991], stars: 1, aurora: 1, wet: 1, frost: 0.45, fx: 'snow',
+      fog: { color: '#0f1d38', near: 16, far: 150 },
+      light: { sky: '#5d78b8', ground: '#39466a', hemi: 2.1, sun: '#c4d6ff', sunPower: 1.9, exposure: 1.4, view: ['#7e92c4', '#3e4a6a'], viewScale: 0.6 },
+    },
+  },
+);
+const weatherOf = id => WEATHERS.find(w => w.id === id) ?? WEATHERS[0];
+let currentWeather = 'clear';
+
+// ---- particles. Their motion is computed on the graphics card from time alone, so they keep
+// moving behind the menu and cost nothing per frame on the processor.
+const fxUniforms = { time: { value: 0 }, cam: { value: new THREE.Vector3() } };
+function fallingStreaks(count, reach, height) {
+  const pos = new Float32Array(count * 6), tip = new Float32Array(count * 2);
+  for (let i = 0; i < count; i++) {
+    const x = (Math.random() * 2 - 1) * reach, y = Math.random() * height, z = (Math.random() * 2 - 1) * reach;
+    pos.set([x, y, z, x, y, z], i * 6);
+    tip[i * 2 + 1] = 1;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('tip', new THREE.BufferAttribute(tip, 1));
+  const material = new THREE.ShaderMaterial({
+    uniforms: { ...fxUniforms, reach: { value: reach }, height: { value: height } },
+    transparent: true, depthWrite: false, fog: false,
+    vertexShader: /* glsl */`
+      uniform float time, reach, height; uniform vec3 cam; attribute float tip; varying float vFade;
+      void main() {
+        vec3 p = position;
+        p.y = mod(p.y - time * 24.0, height);
+        p.xz = cam.xz + mod(p.xz - cam.xz + reach, 2.0 * reach) - reach;
+        p += tip * vec3(-0.18, 0.95, -0.06); // the streak trails up and into the wind
+        vFade = 1.0 - tip * 0.85;
+        gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+      }`,
+    fragmentShader: /* glsl */`
+      varying float vFade;
+      void main() { gl_FragColor = vec4(0.72, 0.8, 0.9, 0.5 * vFade); }`,
+  });
+  const lines = new THREE.LineSegments(geo, material);
+  lines.frustumCulled = false;
+  return lines;
+}
+function blownDust(count, reach, height) {
+  const pos = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) pos.set([(Math.random() * 2 - 1) * reach, Math.random() * height, (Math.random() * 2 - 1) * reach], i * 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const material = new THREE.ShaderMaterial({
+    uniforms: { ...fxUniforms, reach: { value: reach }, height: { value: height } },
+    transparent: true, depthWrite: false, fog: false,
+    vertexShader: /* glsl */`
+      uniform float time, reach, height; uniform vec3 cam;
+      void main() {
+        vec3 p = position;
+        float seed = position.x * 12.9898 + position.z * 78.233;
+        p.x -= time * (16.0 + fract(seed) * 8.0);                    // the wind
+        p.z += sin(time * 0.6 + seed) * 1.4;
+        p.y = mod(p.y + sin(time * 0.9 + seed) * 0.8, height);
+        p.xz = cam.xz + mod(p.xz - cam.xz + reach, 2.0 * reach) - reach;
+        vec4 view = viewMatrix * vec4(p, 1.0);
+        gl_PointSize = clamp(260.0 / -view.z, 2.0, 26.0) * (0.6 + fract(seed * 3.7) * 0.8);
+        gl_Position = projectionMatrix * view;
+      }`,
+    fragmentShader: /* glsl */`
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        gl_FragColor = vec4(0.86, 0.66, 0.4, smoothstep(0.5, 0.05, d) * 0.3);
+      }`,
+  });
+  const points = new THREE.Points(geo, material);
+  points.frustumCulled = false;
+  return points;
+}
+// Snow: soft white flakes that sink slowly and swirl. A blizzard is more of them, driven sideways by the wind.
+function snowflakes(count, reach, height, { fall, wind, size, alpha }) {
+  const pos = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) pos.set([(Math.random() * 2 - 1) * reach, Math.random() * height, (Math.random() * 2 - 1) * reach], i * 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const material = new THREE.ShaderMaterial({
+    uniforms: { ...fxUniforms, reach: { value: reach }, height: { value: height }, fall: { value: fall }, wind: { value: wind }, size: { value: size }, alpha: { value: alpha } },
+    transparent: true, depthWrite: false, fog: false,
+    vertexShader: /* glsl */`
+      uniform float time, reach, height, fall, wind, size; uniform vec3 cam;
+      void main() {
+        vec3 p = position;
+        float seed = position.x * 12.9898 + position.z * 78.233;
+        float speed = fall * (0.65 + fract(seed) * 0.7);
+        p.y = mod(p.y - time * speed, height);
+        p.x += sin(time * 0.8 + seed * 5.0) * 0.9 - time * wind * (0.7 + fract(seed * 1.7) * 0.6);
+        p.z += cos(time * 0.6 + seed * 3.0) * 0.9;
+        p.xz = cam.xz + mod(p.xz - cam.xz + reach, 2.0 * reach) - reach;
+        vec4 view = viewMatrix * vec4(p, 1.0);
+        gl_PointSize = clamp(size / -view.z, 1.5, 16.0) * (0.55 + fract(seed * 3.7) * 0.9);
+        gl_Position = projectionMatrix * view;
+      }`,
+    fragmentShader: /* glsl */`
+      uniform float alpha;
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        gl_FragColor = vec4(0.96, 0.98, 1.0, smoothstep(0.5, 0.1, d) * alpha);
+      }`,
+  });
+  const points = new THREE.Points(geo, material);
+  points.frustumCulled = false;
+  return points;
+}
+const rainFx = fallingStreaks(2600, 22, 16), dustFx = blownDust(1400, 24, 9);
+const snowFx = snowflakes(2400, 22, 14, { fall: 1.5, wind: 1.2, size: 130, alpha: 0.85 });
+const blizzardFx = snowflakes(5200, 20, 12, { fall: 3.2, wind: 15, size: 150, alpha: 0.8 });
+rainFx.visible = dustFx.visible = snowFx.visible = blizzardFx.visible = false;
+scene.add(rainFx, dustFx, snowFx, blizzardFx);
+
+function updateWeatherFx(timestamp) {
+  fxUniforms.time.value = timestamp / 1000;
+  fxUniforms.cam.value.copy(camera.position);
+  sky.material.uniforms.time.value = timestamp / 1000; // stars twinkle
+}
+
+// What the sky, fog, light and particles should be right now: the weather's, or the map's own.
+function currentAtmosphere() {
+  const t = builtThemes.get(currentTheme), weather = weatherOf(currentWeather);
+  return weather.atmosphere ?? { ...t, glowPower: 24, disc: SUN_DISC, stars: 0, aurora: 0, wet: 1, frost: 0, fx: null, light: { viewScale: 1, ...t.light } };
+}
+
+function applyAtmosphere() {
+  const t = builtThemes.get(currentTheme), a = currentAtmosphere();
+  const u = sky.material.uniforms;
+  u.horizon.value.set(a.sky.horizon);
+  u.middle.value.set(a.sky.middle);
+  u.zenith.value.set(a.sky.zenith);
+  u.sunGlow.value.set(...a.sky.glow);
+  u.sunDisk.value.set(...a.sky.disk);
+  u.glowPower.value = a.glowPower;
+  u.discEdge.value.set(...a.disc);
+  u.stars.value = a.stars;
+  u.aurora.value = a.aurora ?? 0;
+  scene.fog.color.set(a.fog.color);
+  scene.fog.near = a.fog.near;
+  scene.fog.far = a.fog.far;
+  const l = a.light;
+  hemi.color.set(l.sky); hemi.groundColor.set(l.ground); hemi.intensity = l.hemi;
+  sun.color.set(l.sun); sun.intensity = l.sunPower;
+  viewHemi.color.set(l.view[0]); viewHemi.groundColor.set(l.view[1]);
+  viewHemi.intensity = 2.4 * l.viewScale; viewSun.intensity = 2.2 * l.viewScale; viewSun.color.set(l.sun);
+  renderer.toneMappingExposure = l.exposure;
+  // Winter weather lays snow across the ground of every map.
+  if (a.snowGround && !builtThemes.has('snow')) builtThemes.set('snow', themeOf('snow').build());
+  const floor = a.snowGround ? builtThemes.get('snow') : t;
+  ground.material.map = ground.material.bumpMap = floor.ground.map;
+  ground.material.bumpScale = floor.ground.bump;
+  ground.material.needsUpdate = true;
+  rainFx.visible = a.fx === 'rain';
+  dustFx.visible = a.fx === 'dust';
+  snowFx.visible = a.fx === 'snow';
+  blizzardFx.visible = a.fx === 'blizzard';
+  paintSurfaces(t, a.wet, a.frost ?? 0);
+  tintCity();
+}
+
+// Surface colours, darkened a little when everything is wet.
+// A cold veil over everything: snow settling on every surface, whatever the map.
+const frostColour = new THREE.Color('#d2e0f4');
+const frostOn = (material, amount) => { if (material.emissive) material.emissive.copy(frostColour).multiplyScalar(amount * 0.3); };
+function paintSurfaces(t, wet, frost = 0) {
+  for (const key of ['wall', 'house', 'bag', 'crate', 'plank', 'metal', 'rust']) {
+    mat[key].color.set(t[key].color ?? '#ffffff').multiplyScalar(wet);
+    frostOn(mat[key], frost);
+  }
+  ground.material.color.setScalar(wet);
+  frostOn(ground.material, frost * 1.2);
+  mat.rock.color.set(t.rock).multiplyScalar(wet);
+  frostOn(mat.rock, frost);
+}
+
+const WEATHER_KEY = 'outpostBreach.weather';
+function savedWeather() {
+  try { return weatherOf(localStorage.getItem(WEATHER_KEY)).id; } catch { return 'clear'; }
+}
+function chooseWeather(id) {
+  if (runInProgress() || wave.choosing || isDead()) return; // like the map, only before a run starts
+  currentWeather = weatherOf(id).id;
+  applyAtmosphere(); // straight into the live scene
+  try { localStorage.setItem(WEATHER_KEY, currentWeather); } catch { /* not saved, but still applied */ }
+  for (const card of $('weather-cards').children) {
+    const on = card.dataset.weather === currentWeather;
+    card.classList.toggle('on', on);
+    card.setAttribute('aria-pressed', on);
+  }
+}
+for (const [i, weather] of WEATHERS.entries()) {
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'map weather';
+  card.dataset.weather = weather.id;
+  const swatch = card.appendChild(document.createElement('span'));
+  swatch.className = 'swatch';
+  swatch.style.background = `linear-gradient(${weather.swatch[0]}, ${weather.swatch[1]})`;
+  for (const [tag, text] of [['strong', weather.name], ['span', weather.blurb]]) card.appendChild(document.createElement(tag)).textContent = text;
+  card.addEventListener('click', () => chooseWeather(weather.id));
+  $('weather-cards').appendChild(card);
+}
+
+// ---------------------------------------------------------------- menus and settings
+// One settings object feeds every slider, so the main menu and the pause menu always agree.
+const SETTINGS_KEY = 'outpostBreach.settings';
+const LIMITS = {
+  sens: { label: 'Mouse sensitivity', min: 0.25, max: 3, step: 0.05, show: v => `${v.toFixed(2)}×` },
+  fov: { label: 'Field of view', min: 60, max: 110, step: 1, show: v => `${Math.round(v)}°` },
+};
+const settings = { sens: 1, fov: BASE_FOV };
+try {
+  const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');
+  for (const key of Object.keys(LIMITS)) if (Number.isFinite(saved[key])) settings[key] = THREE.MathUtils.clamp(saved[key], LIMITS[key].min, LIMITS[key].max);
+} catch { /* defaults */ }
+
+function applySettings() {
+  sensitivity = settings.sens;
+  BASE_FOV = settings.fov;
+  if (!gun.scoped) { // scoped zoom is the weapon's own; the loop eases back to BASE_FOV afterwards
+    camera.fov = BASE_FOV;
+    camera.updateProjectionMatrix();
+  }
+  for (const input of document.querySelectorAll('input[data-setting]')) {
+    const key = input.dataset.setting;
+    input.value = settings[key];
+    input.nextElementSibling.textContent = LIMITS[key].show(settings[key]);
+  }
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* applied, just not saved */ }
+}
+function mountSliders(container) {
+  for (const [key, limit] of Object.entries(LIMITS)) {
+    const row = container.appendChild(document.createElement('label'));
+    row.className = 'slider';
+    row.appendChild(document.createElement('span')).textContent = limit.label;
+    const input = row.appendChild(document.createElement('input'));
+    Object.assign(input, { type: 'range', min: limit.min, max: limit.max, step: limit.step });
+    input.dataset.setting = key;
+    row.appendChild(document.createElement('output'));
+    input.addEventListener('input', () => { settings[key] = +input.value; applySettings(); });
+    input.addEventListener('dblclick', () => { settings[key] = key === 'fov' ? 75 : 1; applySettings(); }); // back to default
+  }
+}
+mountSliders($('menu-settings'));
+mountSliders($('pause-settings'));
+
+// ---- the weapon roster, built from the same numbers the game plays with
+const gunKind = w => w.kind ?? (w.melee ? 'Melee' : w.auto ? 'Full auto' : 'Semi-auto');
+const perShot = w => w.damage * (w.pellets ?? 1);
+const peak = { damage: Math.max(...WEAPONS.map(perShot)), rate: Math.max(...WEAPONS.map(w => 1 / w.interval)), range: Math.sqrt(Math.max(...WEAPONS.map(w => w.range))) };
+for (const [i, w] of WEAPONS.entries()) {
+  const card = $('roster').appendChild(document.createElement('div'));
+  card.className = 'gun';
+  const head = card.appendChild(document.createElement('div'));
+  head.className = 'gun-head';
+  head.appendChild(document.createElement('b')).textContent = i + 1;
+  head.appendChild(document.createElement('strong')).textContent = w.name;
+  head.appendChild(document.createElement('em')).textContent = gunKind(w);
+  const bars = [
+    ['Damage', perShot(w) / peak.damage, w.pellets ? `${perShot(w)} (${w.pellets}×${w.damage})` : w.damage],
+    ['Rate', (1 / w.interval) / peak.rate, `${(1 / w.interval).toFixed(1)}/s`],
+    ['Range', Math.sqrt(w.range) / peak.range, `${w.range} m`],
+  ];
+  for (const [name, fill, text] of bars) {
+    const row = card.appendChild(document.createElement('div'));
+    row.className = 'spec';
+    row.appendChild(document.createElement('span')).textContent = name;
+    row.appendChild(document.createElement('i')).appendChild(document.createElement('u')).style.width = `${Math.max(4, fill * 100)}%`;
+    row.appendChild(document.createElement('output')).textContent = text;
+  }
+  card.appendChild(document.createElement('small')).textContent = w.melee ? 'Never runs dry' : `${w.clip} per magazine · ${w.reserve} spare`;
+}
+
+// ---- the full control list
+const CONTROLS = [
+  [['W', 'A', 'S', 'D', '↑', '←', '↓', '→'], 'Move'], [['Mouse'], 'Look around'], [['Shift'], 'Sprint'], [['C'], 'Crouch'], [['Space'], 'Jump'],
+  [['Left click'], 'Fire (hold for full auto)'], [['Right click'], 'Scope (sniper rifle)'], [['R'], 'Reload'],
+  [['1', '–', '5'], 'Choose a weapon'], [['Wheel'], 'Next / previous weapon'], [['Esc'], 'Pause'],
+  [['1', '–', '3'], 'Pick a perk between waves'],
+];
+for (const [keys, action] of CONTROLS) {
+  const keyCell = $('controls').appendChild(document.createElement('span'));
+  keyCell.className = 'keycell';
+  for (const k of keys) keyCell.appendChild(document.createElement(k === '–' ? 'i' : 'kbd')).textContent = k === '–' ? 'to' : k;
+  $('controls').appendChild(document.createElement('span')).textContent = action;
+}
+
+// ---- pause: the cursor is free in the middle of a run
+const paused = () => runInProgress() && !isLocked() && !wave.choosing;
+function syncPause() {
+  $('pause-note').textContent = '';
+  if (!paused()) return;
+  $('pause-stats').textContent = `Wave ${wave.number}  ·  Score ${pad(score)}  ·  ${clockText(runTime)}`;
+  $('resume').focus({ preventScroll: true });
+}
+document.addEventListener('pointerlockchange', syncPause);
+$('resume').addEventListener('click', lockPointer); // this click is the gesture that lets the browser re-capture the cursor
+$('abandon').addEventListener('click', () => {
+  if (!runInProgress()) return;
+  const best = loadBest(); // the wave and score reached still count
+  saveBest({ wave: Math.max(best.wave, wave.number), score: Math.max(best.score, score) });
+  newRun(); // every piece of run state back to its starting value
+  syncMenu();
+  renderBest();
+  promptEl.textContent = 'Click to deploy';
+  $('menu').scrollTop = 0;
+  promptEl.focus({ preventScroll: true });
+});
+
+applySettings();
+promptEl.addEventListener('click', lockPointer);
 
 // ---------------------------------------------------------------- downloaded models
 // Loaded from the models/ folder after the game is already playable. Anything that fails to
@@ -2604,20 +4409,85 @@ function findNode(root, test) {
   return found;
 }
 
-// The average of the vertices furthest forward (+Z) on a mesh: the tip of its barrel.
-function barrelTip(mesh) {
-  const count = mesh.geometry.attributes.position.count, v = new THREE.Vector3();
-  const points = Array.from({ length: count }, (_, i) => mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).clone());
+// The average of the vertices furthest forward (+Z) on a mesh (or several): the tip of its barrel.
+function barrelTip(meshes) {
+  const v = new THREE.Vector3(), points = [];
+  for (const mesh of [meshes].flat()) {
+    const count = mesh.geometry.attributes.position.count;
+    for (let i = 0; i < count; i++) points.push(mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).clone());
+  }
   const front = points.reduce((max, p) => Math.max(max, p.z), -Infinity);
   const tip = points.filter(p => p.z > front - 0.012);
   return tip.reduce((sum, p) => sum.add(p), new THREE.Vector3()).divideScalar(tip.length);
 }
 
+// Loaders hand their results to the weapons that are built from them, whichever finishes first.
+// A loader that fails still answers (with null), so nothing waits forever.
+const supplies = {};
+const supply = name => supplies[name] ??= (() => {
+  let resolve;
+  const promise = new Promise(r => { resolve = r; });
+  promise.resolve = resolve;
+  return promise;
+})();
+
+// Seat a model in the same hand as another: scaled and turned to match `ref` (a mesh already in
+// that hand), then parented to the bone that moves it, so it follows every animation.
+// fwd / up are the model's own barrel and top directions. `size` scales it against the reference.
+function mountOnBone(rig, parent, model, ref, { fwd, up, size = 1, anchor = [0.5, 0.5], modelAnchor = [0.5, 0.5], nudge = [0, 0, 0], pitch = 0, roll = 0 }) {
+  rig.updateMatrixWorld(true);
+  const V = THREE.Vector3, v = new V();
+  // The reference, in the bone's own frame.
+  const inv = parent.matrixWorld.clone().invert();
+  const refPoints = Array.from({ length: ref.geometry.attributes.position.count }, (_, i) =>
+    ref.getVertexPosition(i, v).applyMatrix4(ref.matrixWorld).applyMatrix4(inv).clone());
+  // Which bone axes run along the barrel and up? Those closest to the rig's forward (+Z) and up (+Y).
+  const turn = parent.getWorldQuaternion(new THREE.Quaternion());
+  const axes = [new V(1, 0, 0), new V(0, 1, 0), new V(0, 0, 1)];
+  const pick = (target, taken) => {
+    let best = -1, score = 0;
+    axes.forEach((a, i) => {
+      const d = a.clone().applyQuaternion(turn).dot(target);
+      if (!taken.includes(i) && Math.abs(d) > score) { best = i; score = Math.abs(d); }
+    });
+    return [best, Math.sign(axes[best].clone().applyQuaternion(turn).dot(target))];
+  };
+  const [fi, fs] = pick(new V(0, 0, 1), []);
+  const [ui, us] = pick(new V(0, 1, 0), [fi]);
+  const fwdB = axes[fi].clone().multiplyScalar(fs), upB = axes[ui].clone().multiplyScalar(us);
+  const sideB = new V().crossVectors(upB, fwdB);
+  const extent = (points, dir) => points.reduce(([lo, hi], p) => [Math.min(lo, p.dot(dir)), Math.max(hi, p.dot(dir))], [Infinity, -Infinity]);
+  const [rf0, rf1] = extent(refPoints, fwdB), [ru0, ru1] = extent(refPoints, upB), [rs0, rs1] = extent(refPoints, sideB);
+
+  // The model, in its own frame.
+  model.position.set(0, 0, 0); model.rotation.set(0, 0, 0); model.scale.setScalar(1);
+  model.updateMatrixWorld(true);
+  const fwdM = new V(...fwd), upM = new V(...up), sideM = new V().crossVectors(upM, fwdM);
+  const modelPoints = [];
+  model.traverse(o => {
+    if (!o.isMesh || [o.material].flat()[0].visible === false) return;
+    for (let i = 0; i < o.geometry.attributes.position.count; i++) modelPoints.push(o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld).clone());
+  });
+  const [mf0, mf1] = extent(modelPoints, fwdM), [mu0, mu1] = extent(modelPoints, upM), [ms0, ms1] = extent(modelPoints, sideM);
+
+  const R = new THREE.Matrix4().multiplyMatrices(
+    new THREE.Matrix4().makeBasis(sideB, upB, fwdB), new THREE.Matrix4().makeBasis(sideM, upM, fwdM).transpose());
+  if (roll) R.premultiply(new THREE.Matrix4().makeRotationAxis(fwdB, roll)); // turn the flat of a blade toward the player
+  if (pitch) R.premultiply(new THREE.Matrix4().makeRotationAxis(sideB, -pitch)); // raise the muzzle (blade tip) about the pin
+  const scale = ((rf1 - rf0) * size) / (mf1 - mf0);
+  const at = (f, u, s, F, U, S) => new V().addScaledVector(F, f).addScaledVector(U, u).addScaledVector(S, s);
+  const refAnchor = at(rf0 + anchor[0] * (rf1 - rf0), ru0 + anchor[1] * (ru1 - ru0), (rs0 + rs1) / 2, fwdB, upB, sideB);
+  const modelPin = at(mf0 + modelAnchor[0] * (mf1 - mf0), mu0 + modelAnchor[1] * (mu1 - mu0), (ms0 + ms1) / 2, fwdM, upM, sideM);
+  model.quaternion.setFromRotationMatrix(R);
+  model.scale.setScalar(scale);
+  model.position.copy(refAnchor).sub(modelPin.applyMatrix4(R).multiplyScalar(scale)).add(new V(...nudge));
+  parent.add(model);
+}
+
 // An animated arms-and-weapon pack. `eye` is where the player's eye sits in the model's space.
 // `choose` picks the clip and time from the game's own timers, so animation can't drift from them.
-function installRig(index, gltf, { eye, scale, bone, tipOf, choose }) {
+function installRig(index, gltf, { rig = gltf.scene, prepare, hold, eye, scale, bone, tipOf, choose, trim }) {
   const view = views[index];
-  const rig = gltf.scene;
   const mixer = new THREE.AnimationMixer(rig);
   const actions = Object.fromEntries(gltf.animations.map(clip => [clip.name, mixer.clipAction(clip)]));
   let playing = null;
@@ -2629,14 +4499,19 @@ function installRig(index, gltf, { eye, scale, bone, tipOf, choose }) {
     }
     actions[name].time = Math.min(time, actions[name].getClip().duration - 0.001);
     mixer.update(0);
+    hold?.(); // anything the animation must not be allowed to undo
   };
   scrub(...choose({ reload: null, draw: null, shot: 99, clock: 0, empty: false }));
+  rig.updateMatrixWorld(true);
+  prepare?.(rig); // swap in a different weapon, while the rig stands in its idle pose
   rig.updateMatrixWorld(true);
 
   // Pin a marker to the barrel tip so the muzzle flash and tracers follow the animation.
   const joint = findNode(rig, o => o.name.startsWith(bone));
   const marker = new THREE.Object3D();
-  marker.position.copy(joint.worldToLocal(barrelTip(findNode(rig, tipOf))));
+  const tips = [];
+  rig.traverse(o => { if (o.isMesh && tipOf(o)) tips.push(o); });
+  marker.position.copy(joint.worldToLocal(barrelTip(tips)));
   joint.add(marker);
 
   rig.traverse(o => {
@@ -2651,20 +4526,102 @@ function installRig(index, gltf, { eye, scale, bone, tipOf, choose }) {
   view.marker = marker;
   view.cycle = null;
   view.animate = scrub;
+  view.trim = trim ? { x: trim.x ?? 0, y: trim.y ?? 0, z: trim.z ?? 0, pivot: new THREE.Vector3(...trim.pivot), shift: new THREE.Vector3(...(trim.shift ?? [0, 0, 0])) } : null;
   view.choose = choose;
 }
 
+// The pistol pack's gloved arms and the way they hold a handgun. The Kimber and the knife borrow them,
+// so those weapons are held in exactly the same hands.
+const pistolClip = name => `RIG_UE5_Comando_${name}`;
+const PISTOL_RIG = {
+  eye: [0, 4.55, 0.1], scale: 0.28, bone: 'DEF-Weapon',
+  trim: { x: -0.13, y: 0, z: -0.16, pivot: [0.064, -0.074, -0.363], shift: [-0.035, -0.01, 0] }, // the pack's own hold is crooked
+  choose: ({ reload, draw, shot, clock, swing }) =>
+    reload !== null ? [pistolClip('Reload'), reload * 2.7]
+    : draw !== null ? [pistolClip('Equip'), draw * 0.9]
+    : swing > 0 ? [pistolClip('Fire'), (1 - swing) * 0.45]
+    : shot < 0.4 ? [pistolClip('Fire'), shot]
+    : [pistolClip('Idle'), clock % 2.45],
+};
+const isPistolMesh = o => o.isSkinnedMesh && o.material.name === 'HIpistol';
+
 async function loadPistol(gltfLoader) {
-  const gltf = await gltfLoader.loadAsync(DIR + 'fps_character_animation_pack_pistol.glb');
-  const clip = name => `RIG_UE5_Comando_${name}`;
-  installRig(0, gltf, {
-    eye: [0, 4.55, 0.1], scale: 0.28, bone: 'DEF-Weapon',
-    tipOf: o => o.isSkinnedMesh && o.material.name === 'HIpistol',
-    choose: ({ reload, draw, shot, clock }) =>
-      reload !== null ? [clip('Reload'), reload * 2.7]
-      : draw !== null ? [clip('Equip'), draw * 0.9]
-      : shot < 0.4 ? [clip('Fire'), shot]
-      : [clip('Idle'), clock % 2.45],
+  try {
+    const gltf = await gltfLoader.loadAsync(DIR + 'fps_character_animation_pack_pistol.glb');
+    const spare = cloneSkinned(gltf.scene); // for the weapons that share these hands
+    installRig(0, gltf, { ...PISTOL_RIG, tipOf: isPistolMesh });
+    supply('pistol').resolve({ animations: gltf.animations, scene: spare });
+  } finally { supply('pistol').resolve(null); }
+}
+
+// A second handgun in the same hands: the pistol hidden, the Kimber seated where it was.
+async function buildKimber() {
+  const [pack, model] = await Promise.all([supply('pistol'), supply('kimber')]);
+  if (!pack || !model) return;
+  installRig(2, pack, {
+    ...PISTOL_RIG, rig: cloneSkinned(pack.scene),
+    prepare: rig => {
+      const ref = findNode(rig, isPistolMesh);
+      ref.visible = false;
+      mountOnBone(rig, findNode(rig, o => o.name.startsWith(PISTOL_RIG.bone)), model, ref, { fwd: [0, 0, 1], up: [0, 1, 0] });
+      model.traverse(o => { if (o.isMesh) o.userData.held = true; });
+    },
+    tipOf: o => o.userData.held && o.name === 'slide_low',
+  });
+}
+
+// A knife built from real shapes: an extruded drop-point blade, guard, ribbed grip and pommel.
+function makeKnife() {
+  const knife = new THREE.Group();
+  const steelMat = new THREE.MeshStandardMaterial({ color: '#d7dce3', roughness: 0.22, metalness: 0.95 });
+  const gripMat = new THREE.MeshStandardMaterial({ color: '#25272b', roughness: 0.8, metalness: 0.1 });
+  const bladeShape = new THREE.Shape();
+  bladeShape.moveTo(0, 0.0165);
+  bladeShape.lineTo(0.15, 0.0165);
+  bladeShape.quadraticCurveTo(0.2, 0.012, 0.225, -0.002); // the swept point
+  bladeShape.quadraticCurveTo(0.17, -0.012, 0.12, -0.0165);
+  bladeShape.lineTo(0, -0.0165);
+  bladeShape.closePath();
+  const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0012, bevelSegments: 2, curveSegments: 10 });
+  bladeGeo.rotateY(-Math.PI / 2); // length along +Z, thickness across X
+  bladeGeo.translate(0.002, 0, 0);
+  knife.add(new THREE.Mesh(bladeGeo, steelMat));
+  const guard = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.05, 0.01), steelMat);
+  guard.position.set(0, 0, -0.004);
+  knife.add(guard);
+  const grip = new THREE.Mesh(new THREE.CapsuleGeometry(0.0145, 0.092, 6, 12), gripMat);
+  grip.rotation.x = Math.PI / 2;
+  grip.position.set(0, 0, -0.058);
+  knife.add(grip);
+  for (let i = 0; i < 4; i++) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0152, 0.0022, 6, 14), steelMat);
+    ring.position.set(0, 0, -0.03 - i * 0.021);
+    knife.add(ring);
+  }
+  const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.0175, 12, 10), steelMat);
+  pommel.position.set(0, 0, -0.112);
+  knife.add(pommel);
+  knife.traverse(o => { if (o.isMesh) o.userData.held = true; });
+  return knife;
+}
+
+// The knife is carried one-handed in the pistol's right hand; the other arm is tucked away.
+async function buildKnife() {
+  const pack = await supply('pistol');
+  if (!pack) return;
+  const knife = makeKnife(), rig = cloneSkinned(pack.scene), leftArm = [];
+  rig.traverse(o => { if (o.isBone && /^DEF-upper_armL_/.test(o.name)) leftArm.push(o); });
+  installRig(4, pack, {
+    ...PISTOL_RIG, rig,
+    hold: () => { for (const bone of leftArm) bone.scale.setScalar(0.001); }, // the animation keeps resetting it
+    prepare: rig => {
+      const ref = findNode(rig, isPistolMesh);
+      ref.visible = false;
+      mountOnBone(rig, findNode(rig, o => o.name.startsWith(PISTOL_RIG.bone)), knife, ref, {
+        fwd: [0, 0, 1], up: [0, 1, 0], size: 1.15, anchor: [0.5, 0.55], modelAnchor: [0.28, 0.5], pitch: 0.7, roll: -0.85,
+      });
+    },
+    tipOf: o => o.userData.held,
   });
 }
 
@@ -2684,18 +4641,46 @@ async function convertSpecGloss(gltf) {
   await Promise.all(jobs);
 }
 
+const M4_RIG = {
+  eye: [0.01, 1.54, -0.1], scale: 1, bone: 'Main_j',
+  tipOf: o => o.isMesh && o.name.startsWith('Main_M4'),
+  // This file keeps every action on one long timeline, hence the start offsets.
+  choose: ({ reload, draw, shot, empty }) =>
+    reload !== null ? (empty ? ['Reload_Empty', 3.7 + reload * 3.8] : ['Reload', 0.03 + reload * 3.64])
+    : draw !== null ? ['Draw', 8.97 + draw * 1.03]
+    : ['Fire', 7.53 + (shot < 0.5 ? shot : 0)],
+};
+
 async function loadRifle(gltfLoader) {
-  const gltf = await gltfLoader.loadAsync(DIR + 'm4_-_fps_weapon_animations_pack_v.1.glb');
-  await convertSpecGloss(gltf);
-  armHostiles(gltf.scene); // borrow the gun before the pack is posed for the player
-  installRig(1, gltf, {
-    eye: [0.01, 1.54, -0.1], scale: 1, bone: 'Main_j',
-    tipOf: o => o.isMesh && o.name.startsWith('Main_M4'),
-    // This file keeps every action on one long timeline, hence the start offsets.
-    choose: ({ reload, draw, shot, empty }) =>
-      reload !== null ? (empty ? ['Reload_Empty', 3.7 + reload * 3.8] : ['Reload', 0.03 + reload * 3.64])
-      : draw !== null ? ['Draw', 8.97 + draw * 1.03]
-      : ['Fire', 7.53 + (shot < 0.5 ? shot : 0)],
+  try {
+    const gltf = await gltfLoader.loadAsync(DIR + 'm4_-_fps_weapon_animations_pack_v.1.glb');
+    await convertSpecGloss(gltf);
+    armHostiles(gltf.scene); // borrow the gun before the pack is posed for the player
+    // Bare skin on the forearms would not match the gloved, sleeved hands of the first weapon.
+    gltf.scene.traverse(o => {
+      if (o.isSkinnedMesh && o.material.name === 'Hand_D') {
+        o.material = new THREE.MeshStandardMaterial({ color: '#2a2e2b', roughness: 0.95 });
+      }
+    });
+    const spare = cloneSkinned(gltf.scene); // the marksman rifle uses these arms too
+    installRig(1, gltf, M4_RIG);
+    supply('m4').resolve({ animations: gltf.animations, scene: spare });
+  } finally { supply('m4').resolve(null); }
+}
+
+// The modular rifle, held in the M4's gloved hands in place of the M4 itself.
+async function buildSniper() {
+  const [pack, model] = await Promise.all([supply('m4'), supply('sniper')]);
+  if (!pack || !model) return;
+  installRig(3, pack, {
+    ...M4_RIG, rig: pack.scene,
+    prepare: rig => {
+      const ref = findNode(rig, o => o.isMesh && !o.isSkinnedMesh && o.name.startsWith('Main_M4'));
+      rig.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) o.visible = false; }); // the M4's own parts
+      mountOnBone(rig, findNode(rig, o => o.name.startsWith('Main_j')), model, ref, { fwd: [0, 0, -1], up: [0, 1, 0] });
+      model.traverse(o => { if (o.isMesh && o.material.visible !== false) o.userData.held = true; });
+    },
+    tipOf: o => o.userData.held,
   });
 }
 
@@ -2723,6 +4708,9 @@ function armHostiles(pack) {
 }
 
 async function loadSniper(fbxLoader) {
+  try { await supplySniper(fbxLoader); } finally { supply('sniper').resolve(null); }
+}
+async function supplySniper(fbxLoader) {
   const model = await fbxLoader.loadAsync(DIR + 'futuristic-modular-rifle/source/toSk.fbx');
   const tex = (name, kind, options) =>
     texture(`futuristic-modular-rifle/textures/${name}_${kind}.${kind === 'normal' ? 'png' : 'jpg'}`, options);
@@ -2748,18 +4736,12 @@ async function loadSniper(fbxLoader) {
     }
   });
 
-  const view = views[3], SCALE = 0.0165;
-  model.scale.setScalar(SCALE);
-  model.position.set(0, -0.01 - 20.2 * SCALE, 0.1 - 8 * SCALE); // grip into the trigger hand
-  for (const child of view.group.children) child.visible = !!child.userData.hand;
-  view.group.add(model);
-  view.cycle = null;
-  view.muzzle = [0, -0.01, 0.1 + (-27 - 8) * SCALE];
+  supply('sniper').resolve(model);
 }
 
 // The soldier arrives as one rigid statue. Cut it at the neck, shoulders and hips and hang the
 // pieces on the existing joints, so walking, aiming, headshots and dying all carry on working.
-const SOLDIER = { scale: 0.185, shoulder: [0.2, 1.43], armAngle: 0.66, hip: [0.1, 0.92], neck: 1.56 };
+const SOLDIER = { scale: 0.185, shoulder: [0.2, 1.43], armAngle: 0.66, hip: [0.1, 0.92], neck: 1.56, knee: 0.5, elbow: 0.3 };
 function cutSoldier(model, materials) {
   const buckets = new Map(); // "part|material" -> vertex data
   model.traverse(mesh => {
@@ -2777,7 +4759,21 @@ function cutSoldier(model, materials) {
         : y < SOLDIER.hip[1] ? `leg${side}`
         : 'torso';
       // The top of each thigh stays on the torso too, so a swinging leg leaves no gap at the hips.
-      const parts = part.startsWith('leg') && y > SOLDIER.hip[1] - 0.11 ? [part, 'torso'] : [part];
+      // Legs and arms are cut again at the knee and elbow, so they can bend. A thin overlap hides the seam.
+      let parts = [part];
+      if (part.startsWith('leg')) {
+        const lower = y < SOLDIER.knee;
+        parts = [lower ? `shin${side}` : `thigh${side}`];
+        if (!lower && y < SOLDIER.knee + 0.07) parts.push(`shin${side}`);
+        if (y > SOLDIER.hip[1] - 0.11) parts.push('torso'); // the top of each thigh stays on the torso too
+      } else if (part.startsWith('arm')) {
+        const sign = side ? 1 : -1, angle = -sign * SOLDIER.armAngle;
+        const dx = x - sign * SOLDIER.shoulder[0], dy = y - SOLDIER.shoulder[1];
+        const along = dx * Math.sin(angle) + dy * Math.cos(angle); // how far down the arm, once it hangs straight
+        const lower = along < -SOLDIER.elbow;
+        parts = [lower ? `fore${side}` : `arm${side}`];
+        if (!lower && along < -SOLDIER.elbow + 0.06) parts.push(`fore${side}`);
+      }
       for (const name of parts) {
         const key = `${name}|${kind}`;
         if (!buckets.has(key)) buckets.set(key, { p: [], n: [], u: [] });
@@ -2799,10 +4795,12 @@ function cutSoldier(model, materials) {
     // Move each piece so its joint is at the origin. Arms also swing down from the A-pose.
     const side = part.endsWith('0') ? -1 : 1;
     if (part === 'head') geometry.translate(0, -SOLDIER.neck, 0);
-    if (part.startsWith('leg')) geometry.translate(-side * SOLDIER.hip[0], -SOLDIER.hip[1], 0);
-    if (part.startsWith('arm')) {
+    if (part.startsWith('thigh')) geometry.translate(-side * SOLDIER.hip[0], -SOLDIER.hip[1], 0);
+    if (part.startsWith('shin')) geometry.translate(-side * SOLDIER.hip[0], -SOLDIER.knee, 0);
+    if (part.startsWith('arm') || part.startsWith('fore')) {
       geometry.translate(-side * SOLDIER.shoulder[0], -SOLDIER.shoulder[1], 0);
       geometry.rotateZ(-side * SOLDIER.armAngle);
+      if (part.startsWith('fore')) geometry.translate(0, SOLDIER.elbow, 0);
     }
     geometry.computeBoundingSphere();
     return { part, geometry, material: materials[kind] ?? materials.Body };
@@ -2828,7 +4826,15 @@ async function loadSoldier(objLoader) {
   });
 
   for (const h of hostiles) {
-    const joints = { head: h.head, torso: h.torso, arm0: h.arms[0], arm1: h.arms[1], leg0: h.legs[0], leg1: h.legs[1] };
+    // Knees and elbows: a joint hung from the hip or shoulder, carrying the lower limb.
+    h.knees = h.legs.map(leg => { const k = new THREE.Group(); k.position.set(0, SOLDIER.knee - SOLDIER.hip[1], 0); leg.add(k); return k; });
+    h.elbows = h.arms.map(arm => { const e = new THREE.Group(); e.position.set(0, -SOLDIER.elbow, 0); arm.add(e); return e; });
+    h.elbows[0].add(h.rifle); // the rifle is carried in the right hand, so the forearm moves it
+    h.rifle.position.set(0, -(0.62 - SOLDIER.elbow), 0.02);
+    const joints = {
+      head: h.head, torso: h.torso, arm0: h.arms[0], arm1: h.arms[1], fore0: h.elbows[0], fore1: h.elbows[1],
+      thigh0: h.legs[0], thigh1: h.legs[1], shin0: h.knees[0], shin1: h.knees[1],
+    };
     for (const mesh of h.meshes) mesh.visible = false; // the box body
     h.meshes.length = 0;
     h.arms.forEach((arm, i) => arm.position.set((i ? 1 : -1) * 0.23, SOLDIER.shoulder[1], 0));
@@ -2849,6 +4855,9 @@ async function loadSoldier(objLoader) {
 }
 
 async function loadSidearm(fbxLoader) {
+  try { await supplySidearm(fbxLoader); } finally { supply('kimber').resolve(null); }
+}
+async function supplySidearm(fbxLoader) {
   const model = await fbxLoader.loadAsync(DIR + 'kimber-1911/Kimber_1911.fbx');
   const tex = (part, kind, options) =>
     texture(`kimber-1911/textures/${encodeURIComponent(`Kimber_1911_low_${part}_${kind}.png`)}`, options);
@@ -2861,6 +4870,7 @@ async function loadSidearm(fbxLoader) {
       metalnessMap: tex(name, 'Metallic'), roughnessMap: tex(name, 'Roughness'), metalness: 0.6, roughness: 1,
     });
   });
+  supply('kimber').resolve(model.clone()); // the first-person copy, at its native size
   model.scale.setScalar(0.001);
   model.rotation.x = Math.PI / 2; // muzzle down, in a thigh holster
   for (const h of hostiles) {
@@ -2895,6 +4905,8 @@ async function loadCity(gltfLoader) {
     if (!byMaterial.has(o.material)) byMaterial.set(o.material, []);
     byMaterial.get(o.material).push(o.geometry.clone().applyMatrix4(o.matrixWorld));
   });
+  cityMaterials.push(...byMaterial.keys());
+  tintCity();
   const block = new THREE.Group(); // merged, to keep draw calls low
   for (const [material, geometries] of byMaterial) {
     const merged = mergeGeometries(geometries);
@@ -2911,7 +4923,7 @@ async function loadCity(gltfLoader) {
     spin.rotation.y = side * Math.PI / 2;
     holder.add(spin);
     const angle = side * Math.PI / 2;
-    holder.position.set(Math.sin(angle) * 86, 0, Math.cos(angle) * 86);
+    holder.position.set(Math.sin(angle) * 118, 0, Math.cos(angle) * 118);
     scene.add(holder);
   }
 }
@@ -2925,6 +4937,7 @@ async function loadModels() {
   const gltf = new GLTFLoader(), fbx = new FBXLoader(), obj = new OBJLoader();
   const jobs = [
     ['pistol', () => loadPistol(gltf)], ['rifle', () => loadRifle(gltf)], ['sniper', () => loadSniper(fbx)],
+    ['kimber', buildKimber], ['marksman rifle', buildSniper], ['knife', buildKnife],
     ['soldier', () => loadSoldier(obj)], ['sidearm', () => loadSidearm(fbx)], ['grenade', () => loadGrenades(gltf)],
     ['city', () => loadCity(gltf)],
   ];
@@ -2958,12 +4971,17 @@ renderer.setAnimationLoop(timestamp => {
     updateTracers(dt);
     updateHostiles(dt);
     updateWaves(dt);
+    updatePickups(dt);
+    updateC4(dt);
+    runTime += dt;
+    renderClock();
   }
   poseWeapon();
   renderCrosshair();
   renderReload();
   updateNameplates();
   sky.position.copy(camera.position);
+  updateWeatherFx(timestamp);
 
   const bearing = ((Math.round(-THREE.MathUtils.radToDeg(yaw)) % 360) + 360) % 360;
   if (bearing !== lastBearing) {
@@ -2983,6 +5001,14 @@ renderer.setAnimationLoop(timestamp => {
   renderer.render(viewScene, viewCamera);
 });
 
+renderHealth();
+renderClock();
+renderBest();
+currentWeather = savedWeather();
+applyTheme(savedMap());
+chooseMap(currentTheme);
+chooseWeather(currentWeather);
+prepareThemes();
 promptEl.textContent = 'Click to deploy';
 </script>
 </body>
