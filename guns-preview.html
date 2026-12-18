@@ -1,0 +1,66 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Outpost guns preview</title>
+<style>html,body{margin:0;background:#15171a;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+<canvas id="c"></canvas>
+<pre id="err" style="position:fixed;top:0;left:0;color:#f88;margin:8px;font:12px monospace"></pre>
+<script>addEventListener("error",e=>{document.getElementById("err").textContent+=e.message+"\n"});addEventListener("unhandledrejection",e=>{document.getElementById("err").textContent+=e.reason+"\n"})</script>
+<script type="module">
+import * as THREE from 'three';
+import { initMaterials } from './materials.js';
+import { GUN_IDS, buildGun, poseGunPart } from './guns.js';
+
+// ?view=side (default) | 3q | only=rifle   ?pose=1 pulls every animated part to full stroke
+const q = new URLSearchParams(location.search);
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+initMaterials(renderer);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#3a3d44');
+scene.add(new THREE.HemisphereLight('#c8d4f4', '#8a6a48', 1.6));
+const key = new THREE.DirectionalLight('#ffe6c8', 2.4); key.position.set(2, 3, 3); scene.add(key);
+
+const t0 = performance.now();
+const ids = q.get('only') ? [q.get('only')] : GUN_IDS;
+const guns = ids.map(id => buildGun(id));
+document.getElementById('err').textContent = 'built in ' + Math.round(performance.now() - t0) + 'ms\n';
+const stacked = !q.get('view') || q.get('view') === 'side';
+const spacing = 0.3;
+guns.forEach((gun, i) => {
+  if (stacked) gun.position.set(0, ((guns.length - 1) / 2 - i) * spacing, 0.25);
+  if (q.get('pose')) for (const name of Object.keys(gun.userData.parts)) poseGunPart(gun, name, 1);
+  scene.add(gun);
+  for (const [k, c] of [['muzzle', '#ff3030'], ['ejectionPort', '#30ff60']]) { // what effects will use
+    const p = gun.userData[k]; if (!p) continue;
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.004), new THREE.MeshBasicMaterial({ color: c }));
+    s.position.copy(p); gun.add(s);
+  }
+});
+
+const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
+function fit() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  const view = q.get('view') ?? 'side';
+  const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  if (stacked) {                    // from the guns' right: muzzles point to the right of the screen
+    const halfH = guns.length * spacing / 2 + 0.05, halfW = 0.62;
+    const d = Math.max(halfH / tanV, halfW / (tanV * camera.aspect));
+    camera.position.set(d, 0, -0.25 + 0.25); camera.lookAt(0, 0, -0.25 + 0.25 - 0.25 + 0.25);
+    camera.lookAt(0, 0, -0.25 + 0.25);
+  } else {                          // three-quarter view of a single gun, framed to its bounds
+    const box = new THREE.Box3().setFromObject(guns[0]), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+    const d = Math.hypot(size.x, size.y, size.z) / (2 * tanV * Math.min(1, camera.aspect)) * 0.95;
+    const dir = new THREE.Vector3(0.75, 0.3, -0.45).normalize();
+    if (q.get('az')) dir.set(Math.sin(+q.get('az')), 0.3, -Math.cos(+q.get('az'))).normalize();
+    camera.position.copy(c).addScaledVector(dir, d); camera.lookAt(c);
+  }
+}
+addEventListener('resize', fit); fit();
+(function loop() { renderer.render(scene, camera); requestAnimationFrame(loop); })();
+</script>
